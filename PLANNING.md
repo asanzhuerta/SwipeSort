@@ -7,8 +7,8 @@ remiten a la [especificación](docs/especificacion.md).
 |---|---|---|
 | 0. Requisitos | Saber qué hay que construir | Terminada |
 | 1. Diseño | Especificación, arquitectura, identidad y maqueta | Terminada |
-| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | En curso |
-| 3. MVP | **Vaciar Descargas con soltura.** Versión 0.1 portable | Pendiente |
+| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | Terminada |
+| 3. MVP | **Vaciar Descargas con soltura.** Versión 0.1 portable | En curso |
 | 4. Organizar a fondo | Duplicados, todas las vistas previas, varios discos | Pendiente |
 | 5. Mover sin romper | Reparar lo que hoy se bloquea | Pendiente |
 | 6. Motivación y parecidos | Mapa del disco, rachas, fotos parecidas | Pendiente |
@@ -54,7 +54,7 @@ No se empieza una fase sin cumplir la salida de la anterior.
 - [x] Plan, diario, carpeta de revisión y deshacer (RF-70).
 - [x] Modo simulación: calcula y enseña sin tocar nada (`swipesort-cli simular <carpeta>`).
 - [x] Las pruebas cortan el proceso en cada paso y el disco siempre se recupera.
-- [ ] El usuario reconoce como correcto el resumen de una carpeta real. Sobre Descargas, las
+- [x] El usuario reconoce como correcto el resumen de una carpeta real. Sobre Descargas, las
       cifras coinciden al número con un recuento hecho por otra vía.
 
 **Salida:** las pruebas cortan el proceso en cada paso y el disco siempre se recupera. La
