@@ -64,14 +64,7 @@ fn write_report(out: &mut String, simulation: &Simulation) -> std::fmt::Result {
         )?;
     }
 
-    write_projects(out, items)?;
-    if total.projects > 0 {
-        writeln!(
-            out,
-            "  Además, dentro de las carpetas hay {}.",
-            amount(total.projects, "proyecto", "proyectos")
-        )?;
-    }
+    write_projects(out, items, total.projects)?;
     writeln!(out, "\nLo que más ocupa")?;
     for item in items.iter().take(LISTED) {
         writeln!(
@@ -86,13 +79,17 @@ fn write_report(out: &mut String, simulation: &Simulation) -> std::fmt::Result {
     write_plan(out, simulation)
 }
 
-fn write_projects(out: &mut String, items: &[Item]) -> std::fmt::Result {
+/// The projects of the folder, and how many more there are inside its folders.
+fn write_projects(out: &mut String, items: &[Item], inside: u64) -> std::fmt::Result {
     let mut projects: BTreeMap<&str, (usize, u64)> = BTreeMap::new();
     for item in items {
         if let ItemKind::Project(project) = item.kind {
             let entry = projects.entry(project_name(project)).or_default();
             *entry = (entry.0 + 1, entry.1 + item.contents.bytes);
         }
+    }
+    if projects.is_empty() && inside == 0 {
+        return Ok(());
     }
     writeln!(out, "\nProyectos (cada uno se trata como una sola cosa)")?;
     for (name, (count, bytes)) in projects {
@@ -102,6 +99,10 @@ fn write_projects(out: &mut String, items: &[Item]) -> std::fmt::Result {
             number_of(count),
             size(bytes)
         )?;
+    }
+    if inside > 0 {
+        let inside = amount(inside, "proyecto", "proyectos");
+        writeln!(out, "  Además, dentro de las carpetas hay {inside}.")?;
     }
     Ok(())
 }
