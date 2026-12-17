@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  Source of social-preview.png. Regenerate from the repository root:
+  chrome --headless --hide-scrollbars --window-size=1280,640 --virtual-time-budget=4000 \
+    --screenshot=branding/social-preview.png branding/social-preview.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SwipeSort social preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112.5,600;112.5,700&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:1280px;height:640px;overflow:hidden;position:relative;display:grid;grid-template-columns:1fr 440px;gap:40px;align-items:center;
+padding:0 88px 10px 72px;color:#f1e9dc;font:400 24px/1.45 "IBM Plex Sans",sans-serif;
+background:radial-gradient(ellipse 800px 520px at 78% 45%,rgb(61 219 176/.12),transparent 70%) #0c0b0a;border-bottom:8px solid #3ddbb0}
+.mark{display:flex;align-items:center;gap:26px;font:700 68px/1 Archivo;font-stretch:112.5%;letter-spacing:-.02em}
+.mark img{width:112px}
+h1{margin:30px 0 14px;font:600 35px/1.2 Archivo;font-stretch:112.5%}
+p{margin:0;color:#b3aa9c;max-width:560px}
+ul{display:flex;gap:10px;list-style:none;margin:30px 0 0;padding:0;font-size:18px;font-weight:500}
+li{border:1px solid rgb(241 233 220/.26);border-radius:6px;padding:7px 14px}
+li:first-child{background:#3ddbb0;border-color:#3ddbb0;color:#07231b}
+.deck{position:relative;height:440px}
+.card{position:absolute;inset:12px 40px 40px;background:#15130f;border:1px solid rgb(241 233 220/.26);border-radius:22px;overflow:hidden;box-shadow:0 26px 60px rgb(0 0 0/.55)}
+.card:nth-child(1){transform:rotate(-7deg) translate(-16px,10px)}
+.card:nth-child(2){transform:rotate(7deg) translate(30px,-8px)}
+.card svg{display:block;width:100%}
+.card div{padding:20px 24px;font:600 22px/1.3 Archivo;font-stretch:112.5%}
+.card small{display:block;margin-top:14px;padding:11px 14px;border:1px solid rgb(138 176 255/.45);background:rgb(138 176 255/.09);border-radius:10px;font:400 18px/1.3 "IBM Plex Sans"}
+</style>
+</head>
+<body>
+<section>
+  <div class="mark"><img src="logo.svg" alt="">SwipeSort</div>
+  <h1>Sort your drive as if it were Tinder</h1>
+  <p>One card at a time: keep it, move it or set it aside. Nothing is deleted without you, and it warns you before a move breaks something.</p>
+  <ul><li>In development</li><li>100 % local</li><li>English · Español</li></ul>
+</section>
+<section class="deck">
+  <article class="card"></article>
+  <article class="card">
+    <svg viewBox="0 0 360 236"><rect width="360" height="236" fill="#f0a06a"/><rect y="56" width="360" height="50" fill="#f6b87d"/><rect y="94" width="360" height="50" fill="#fbd29a"/><circle cx="262" cy="124" r="28" fill="#fff1cf"/><path d="M0 142 70 94l56 28 48-20 80 40z" fill="#6a4a5e"/><rect y="140" width="360" height="96" fill="#2c5f78"/><path d="M212 154h100M226 166h74M238 178h50" stroke="#fbd29a" stroke-width="4" stroke-linecap="round"/><path d="M0 236c70-36 140-42 220-20s110 14 140 8v12z" fill="#d9b48a"/><path d="M110 188v-64l36 54z" fill="#f1e9dc"/><path d="M86 190h64l-10 14H98z" fill="#8c3b34"/></svg>
+    <div>IMG_20230812_2041.jpg<small>↑ Photos\2023\Coast</small></div>
+  </article>
+</section>
+</body>
+</html>

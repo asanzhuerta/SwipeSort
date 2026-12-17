@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SwipeSort">
+  <g transform="translate(0 1)" fill="none" stroke-width="5">
+    <path d="M12 44V13a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v31" transform="rotate(-10 20 46)" stroke="#1d1a16"/>
+    <rect x="36" y="3.5" width="17.5" height="25" rx="4" transform="rotate(18 44 16)" stroke="#12a581"/>
+    <rect x="5.5" y="44" width="53" height="15" rx="4" stroke="#1d1a16"/>
+    <path d="M15 51.5h13" stroke="#1d1a16"/>
+    <circle cx="47.5" cy="51.5" r="3.2" fill="#12a581"/>
+  </g>
+</svg>
