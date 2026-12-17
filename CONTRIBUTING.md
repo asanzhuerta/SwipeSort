@@ -7,7 +7,9 @@ specification and the architecture are in Spanish.
 ## Ground rules
 
 1. **Never lose data.** Every change to the disk goes through `swipesort-ops`: plan, journal,
-   execute, verify. No other crate calls a mutating file-system function.
+   execute, verify. No other crate calls a mutating file-system function: `clippy.toml`
+   disallows them everywhere, and only the real `Disk` of `swipesort-ops` and test code may
+   allow them, with a reason.
 2. **No personal data in the repository.** No real paths, file names, scans, databases or
    exports, not even in tests or screenshots. Generate fixtures. `scripts/check-privacy.sh`
    runs in CI.
@@ -21,8 +23,9 @@ specification and the architecture are in Spanish.
   strings (`ItemId`, `VolumeId`, `ByteSize`). Parse at the edge, trust inside.
 - **Errors are values.** One `thiserror` enum per crate with the context needed to act on it.
   `unwrap`, `expect` and `panic!` are for tests and for invariants proven on the spot.
-- **`unsafe` lives in one place.** Windows calls sit behind small safe wrappers, each block with
-  a `// SAFETY:` comment. Every other crate sets `#![forbid(unsafe_code)]`.
+- **`unsafe` lives in one place.** Windows calls sit behind small safe wrappers in
+  `swipesort-windows`, each block with a `// SAFETY:` comment. The workspace forbids
+  `unsafe_code` everywhere else.
 - **Paths are `Path`/`OsStr`,** never `String`. Windows names are not always valid Unicode, and
   paths can exceed 260 characters.
 - **Functions do one thing** and read top-down. Prefer a name over a comment; comment the *why*.
@@ -51,3 +54,10 @@ cargo test --workspace
 
 Each bug fix starts with a test that fails. Every mover and repairer needs a round trip: apply,
 verify, undo, and compare the tree with the original.
+
+Tests never touch real files: `swipesort-fixtures` builds invented disks in temporary folders.
+The tests that kill the process at every step take about two minutes; to run only them:
+
+```bash
+cargo test -p swipesort-ops --test engine -- cuts
+```

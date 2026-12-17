@@ -6,9 +6,9 @@ remiten a la [especificación](docs/especificacion.md).
 | Fase | Qué se consigue | Estado |
 |---|---|---|
 | 0. Requisitos | Saber qué hay que construir | Terminada |
-| 1. Diseño | Especificación, arquitectura, identidad y maqueta | En curso |
-| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | Pendiente |
-| 3. MVP | **Vaciar Descargas con soltura.** Versión 0.1 portable | Pendiente |
+| 1. Diseño | Especificación, arquitectura, identidad y maqueta | Terminada |
+| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | Terminada |
+| 3. MVP | **Vaciar Descargas con soltura.** Versión 0.1 portable | En curso |
 | 4. Organizar a fondo | Duplicados, todas las vistas previas, varios discos | Pendiente |
 | 5. Mover sin romper | Reparar lo que hoy se bloquea | Pendiente |
 | 6. Motivación y parecidos | Mapa del disco, rachas, fotos parecidas | Pendiente |
@@ -39,19 +39,23 @@ No se empieza una fase sin cumplir la salida de la anterior.
       [riesgos al mover](docs/riesgos-al-mover.md) y [decisiones](docs/decisiones.md).
 - [x] Logo e [identidad visual](branding/README.md).
 - [x] [Maqueta](docs/maqueta/index.html) de la pantalla principal.
-- [ ] Opiniones de otras personas sobre la maqueta.
-- [ ] Visto bueno del usuario a la especificación y a la maqueta.
+- [x] Visto bueno del usuario a la especificación y a la maqueta.
+- [ ] Opiniones de otras personas sobre la maqueta. Pueden llegar durante la fase 2: afectan a la
+      interfaz, no al motor.
 
 **Salida:** el usuario aprueba las dos.
 
 ## Fase 2. Motor
 
-- Esqueleto del proyecto, con formato, análisis y pruebas automáticas en GitHub desde el primer día.
-- Generador de discos de prueba con casos difíciles: rutas largas, enlaces, permisos, archivos en uso.
-- Escáner con detección de proyectos y zonas intocables (RF-16, RF-20).
-- Base de datos de decisiones (RF-06, RF-111).
-- Plan, diario, carpeta de revisión y deshacer (RF-70).
-- Modo simulación: calcula y enseña sin tocar nada.
+- [x] Esqueleto del proyecto, con formato, análisis y pruebas automáticas en GitHub desde el primer día.
+- [x] Generador de discos de prueba con casos difíciles: rutas largas, enlaces, permisos, archivos en uso.
+- [x] Escáner con detección de proyectos y zonas intocables (RF-16, RF-20).
+- [x] Base de datos de decisiones (RF-06, RF-111).
+- [x] Plan, diario, carpeta de revisión y deshacer (RF-70).
+- [x] Modo simulación: calcula y enseña sin tocar nada (`swipesort-cli simular <carpeta>`).
+- [x] Las pruebas cortan el proceso en cada paso y el disco siempre se recupera.
+- [x] El usuario reconoce como correcto el resumen de una carpeta real. Sobre Descargas, las
+      cifras coinciden al número con un recuento hecho por otra vía.
 
 **Salida:** las pruebas cortan el proceso en cada paso y el disco siempre se recupera. La
 simulación sobre una carpeta real da un resumen que el usuario reconoce como correcto.

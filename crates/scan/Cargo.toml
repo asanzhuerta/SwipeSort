@@ -1,0 +1,21 @@
+[package]
+name = "swipesort-scan"
+description = "Looks at a disk and tells what is there, without changing anything"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+rayon = "1"
+swipesort-domain = { path = "../domain" }
+swipesort-windows = { path = "../windows" }
+thiserror = "2"
+
+[dev-dependencies]
+swipesort-fixtures = { path = "../fixtures" }
+
+[lints]
+workspace = true

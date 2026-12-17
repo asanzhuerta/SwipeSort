@@ -1,0 +1,44 @@
+[package]
+name = "swipesort-windows"
+description = "Small safe wrappers over the Windows calls SwipeSort needs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+swipesort-domain = { path = "../domain" }
+windows-registry = "0.6"
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_WindowsProgramming",
+  "Win32_UI_Shell",
+]
+
+[dev-dependencies]
+tempfile = "3"
+
+# The only crate with `unsafe` code, so it cannot inherit the workspace lints.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unreachable_pub = "warn"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+expect_used = "warn"
+panic = "warn"
+unwrap_used = "warn"

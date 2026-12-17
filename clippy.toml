@@ -1,0 +1,22 @@
+doc-valid-idents = ["..", "SwipeSort", "OneDrive", "WinDirStat"]
+
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+
+# Every change to the disk goes through `swipesort_ops::Disk`. These functions are
+# allowed, one by one and with a reason, only in its Windows implementation.
+disallowed-methods = [
+  { path = "std::fs::copy", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::create_dir", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::create_dir_all", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::hard_link", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::remove_dir", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::remove_dir_all", reason = "nothing in SwipeSort deletes a tree" },
+  { path = "std::fs::remove_file", reason = "nothing in SwipeSort deletes a user's file" },
+  { path = "std::fs::rename", reason = "it replaces the destination without asking" },
+  { path = "std::fs::set_permissions", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::write", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::File::create", reason = "only swipesort-ops changes the disk" },
+  { path = "std::fs::File::create_new", reason = "only swipesort-ops changes the disk" },
+]

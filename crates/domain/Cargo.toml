@@ -1,0 +1,15 @@
+[package]
+name = "swipesort-domain"
+description = "What SwipeSort knows and decides, without touching a disk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2"
+
+[lints]
+workspace = true
