@@ -7,6 +7,7 @@
 mod decisions;
 mod error;
 mod journal;
+mod review;
 mod sql;
 
 use std::path::Path;
@@ -16,13 +17,17 @@ use rusqlite::{Connection, TransactionBehavior};
 
 pub use error::StoreError;
 pub use journal::{Batch, NewOperation};
+pub use review::{Entry, InReview};
 
 /// Name of the database inside the data folder.
 const FILE_NAME: &str = "swipesort.db";
 
 /// Each one takes the database from the version of its position to the next.
 /// Once published, a migration never changes.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/001_decisions_and_journal.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("migrations/001_decisions_and_journal.sql"),
+    include_str!("migrations/002_trash_and_history.sql"),
+];
 
 /// The database of decisions and operations.
 #[derive(Debug)]

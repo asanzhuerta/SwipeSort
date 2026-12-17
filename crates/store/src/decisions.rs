@@ -1,13 +1,13 @@
 use rusqlite::{OptionalExtension, Row, named_params};
 use swipesort_domain::{
-    Choice, Decision, DecisionId, EntryKind, ItemKind, Location, Snapshot, Stamp, Timestamp,
-    VolumeId,
+    Choice, Decision, DecisionId, EntryKind, ItemKind, Location, OperationState, Snapshot, Stamp,
+    Timestamp, VolumeId,
 };
 
 use crate::sql::{Moment, Named, SqlPath, StoredPath};
 use crate::{Store, StoreError};
 
-const WITHDRAWN: &str = "withdrawn";
+pub(crate) const WITHDRAWN: &str = "withdrawn";
 
 impl Store {
     /// Adds a decision to the history (RF-06). If there was another about the same
@@ -72,6 +72,25 @@ impl Store {
         Ok(decision)
     }
 
+    /// The last decision about each thing, unless it was taken back, with the state
+    /// of the last operation that carried it out, if any.
+    pub fn latest_decisions(&self) -> Result<Vec<(Decision, Option<OperationState>)>, StoreError> {
+        let mut query = self.connection.prepare(
+            "SELECT *, (SELECT state FROM operations
+                        WHERE operations.decision = decisions.id
+                        ORDER BY operations.id DESC LIMIT 1) AS last_state
+             FROM decisions
+             WHERE id IN (SELECT max(id) FROM decisions GROUP BY volume, source)
+               AND choice <> ?1
+             ORDER BY id",
+        )?;
+        let decisions = query.query_map([WITHDRAWN], |row| {
+            let state: Option<Named<OperationState>> = row.get("last_state")?;
+            Ok((read_decision(row)?, state.map(|Named(state)| state)))
+        })?;
+        Ok(decisions.collect::<Result<_, _>>()?)
+    }
+
     /// The decisions in force that have not been applied: the last one about each
     /// thing, oldest first. One that failed is still waiting.
     pub fn pending_decisions(&self) -> Result<Vec<Decision>, StoreError> {
@@ -89,7 +108,7 @@ impl Store {
     }
 }
 
-fn read_decision(row: &Row<'_>) -> rusqlite::Result<Decision> {
+pub(crate) fn read_decision(row: &Row<'_>) -> rusqlite::Result<Decision> {
     let Named(kind): Named<ItemKind> = row.get("kind")?;
     let bytes = row.get::<_, i64>("bytes")?.cast_unsigned();
     let entry = EntryKind::from(kind);
@@ -112,13 +131,17 @@ fn read_decision(row: &Row<'_>) -> rusqlite::Result<Decision> {
             files: row.get::<_, i64>("files")?.cast_unsigned(),
             bytes,
         },
-        choice: match (choice.as_str(), destination) {
-            ("move", Some(StoredPath(to))) => Choice::Move { to },
-            ("set_aside", _) => Choice::SetAside,
-            ("later", _) => Choice::Later,
-            // The table only admits these values.
-            _ => Choice::Keep,
-        },
+        choice: read_choice(Some(&choice), destination),
         decided_at: row.get::<_, Moment>("decided_at")?.0,
     })
+}
+
+/// The choice written in a row. `None` or an unknown word reads as keeping.
+pub(crate) fn read_choice(choice: Option<&str>, destination: Option<StoredPath>) -> Choice {
+    match (choice, destination) {
+        (Some("move"), Some(StoredPath(to))) => Choice::Move { to },
+        (Some("set_aside"), _) => Choice::SetAside,
+        (Some("later"), _) => Choice::Later,
+        _ => Choice::Keep,
+    }
 }

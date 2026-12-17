@@ -162,6 +162,43 @@ fn an_applied_decision_is_not_pending_and_a_failed_one_is() {
 }
 
 #[test]
+fn the_latest_decisions_say_how_they_ended() {
+    let (_folder, mut store) = new_store();
+    let file = snapshot(ItemKind::File);
+    let withdrawn = store
+        .record_decision(&place("withdrawn"), &file, &Choice::Keep, at(1))
+        .unwrap();
+    store.withdraw_decision(withdrawn, at(2)).unwrap();
+    store
+        .record_decision(&place("waiting"), &file, &Choice::Later, at(1))
+        .unwrap();
+    let applied = store
+        .record_decision(&place("applied"), &file, &Choice::SetAside, at(1))
+        .unwrap();
+    let operation = NewOperation {
+        decision: Some(applied),
+        ..relocation("applied", "elsewhere")
+    };
+    let batch = store.create_batch("b", &[operation], at(1)).unwrap();
+    let operation = store.operations(batch).unwrap()[0].id;
+    complete(&mut store, operation);
+
+    let latest = store.latest_decisions().unwrap();
+
+    let found: Vec<_> = latest
+        .iter()
+        .map(|(decision, state)| (decision.source.clone(), *state))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (place("waiting"), None),
+            (place("applied"), Some(OperationState::Verified)),
+        ]
+    );
+}
+
+#[test]
 fn the_history_cannot_be_rewritten() {
     let (folder, mut store) = new_store();
     store
@@ -283,4 +320,110 @@ fn names_that_are_not_unicode_survive() {
         .record_decision(&source, &snapshot(ItemKind::File), &Choice::Keep, at(1))
         .unwrap();
     assert_eq!(store.pending_decisions().unwrap()[0].source, source);
+}
+
+/// Decides to set aside `name` and carries it out to the review folder.
+fn set_aside(store: &mut Store, name: &str, when: i64) -> swipesort_domain::OperationId {
+    let decision = store
+        .record_decision(
+            &place(name),
+            &snapshot(ItemKind::Folder),
+            &Choice::SetAside,
+            at(when),
+        )
+        .unwrap();
+    let operation = NewOperation {
+        decision: Some(decision),
+        ..relocation(name, &format!("SwipeSort-Revisión\\lote\\{name}"))
+    };
+    let batch = store
+        .create_batch(&format!("lote {name}"), &[operation], at(when))
+        .unwrap();
+    let operation = store.operations(batch).unwrap()[0].id;
+    complete(store, operation);
+    operation
+}
+
+#[test]
+fn what_leaves_review_is_counted_as_freed() {
+    let (_folder, mut store) = new_store();
+    let first = set_aside(&mut store, "one", 1);
+    set_aside(&mut store, "two", 2);
+
+    let before: Vec<_> = store.in_review().unwrap();
+    assert_eq!(before.len(), 2);
+    assert_eq!(before[0].operation.id, first);
+    assert_eq!(
+        (before[0].kind, before[0].bytes, before[0].files),
+        (ItemKind::Folder, 9, 3)
+    );
+    assert_eq!(before[0].batch_label, "lote one");
+    assert_eq!(store.freed_bytes().unwrap(), 0);
+
+    store.record_trashed(first, false, at(9)).unwrap();
+
+    let after = store.in_review().unwrap();
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].batch_label, "lote two");
+    assert_eq!(store.freed_bytes().unwrap(), 9);
+    assert!(store.record_trashed(first, true, at(10)).is_err());
+}
+
+#[test]
+fn the_oldest_thing_in_review_is_known() {
+    let (_folder, mut store) = new_store();
+    assert_eq!(store.oldest_in_review().unwrap(), None);
+    let first = set_aside(&mut store, "one", 1);
+    set_aside(&mut store, "two", 5);
+    assert_eq!(store.oldest_in_review().unwrap(), Some(at(2)));
+    store.record_trashed(first, false, at(9)).unwrap();
+    assert_eq!(store.oldest_in_review().unwrap(), Some(at(2)));
+}
+
+#[test]
+fn the_history_tells_how_each_decision_ended() {
+    let (_folder, mut store) = new_store();
+    let file = snapshot(ItemKind::File);
+    let kept = store
+        .record_decision(&place("kept"), &file, &Choice::Keep, at(1))
+        .unwrap();
+    let moved = Choice::Move {
+        to: path("somewhere\\kept"),
+    };
+    let changed = store
+        .record_decision(&place("kept"), &file, &moved, at(2))
+        .unwrap();
+    store.withdraw_decision(changed, at(3)).unwrap();
+    let trashed = set_aside(&mut store, "gone", 4);
+    store.record_trashed(trashed, true, at(9)).unwrap();
+
+    let history = store.history(None).unwrap();
+
+    let summary: Vec<_> = history
+        .iter()
+        .map(|entry| {
+            (
+                entry.decision.choice.clone(),
+                entry.withdraws,
+                entry.state,
+                entry.trashed,
+            )
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            (
+                Choice::SetAside,
+                false,
+                Some(OperationState::Verified),
+                true
+            ),
+            (moved.clone(), true, None, false),
+            (moved, false, None, false),
+            (Choice::Keep, false, None, false),
+        ]
+    );
+    assert_eq!(history[3].decision.id, kept);
+    assert_eq!(store.history(Some(1)).unwrap().len(), 1);
 }
