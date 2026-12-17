@@ -6,8 +6,8 @@ remiten a la [especificación](docs/especificacion.md).
 | Fase | Qué se consigue | Estado |
 |---|---|---|
 | 0. Requisitos | Saber qué hay que construir | Terminada |
-| 1. Diseño | Especificación, arquitectura, identidad y maqueta | En curso |
-| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | Pendiente |
+| 1. Diseño | Especificación, arquitectura, identidad y maqueta | Terminada |
+| 2. Motor | Escanear, decidir, apartar y deshacer, sin interfaz | En curso |
 | 3. MVP | **Vaciar Descargas con soltura.** Versión 0.1 portable | Pendiente |
 | 4. Organizar a fondo | Duplicados, todas las vistas previas, varios discos | Pendiente |
 | 5. Mover sin romper | Reparar lo que hoy se bloquea | Pendiente |
@@ -39,8 +39,9 @@ No se empieza una fase sin cumplir la salida de la anterior.
       [riesgos al mover](docs/riesgos-al-mover.md) y [decisiones](docs/decisiones.md).
 - [x] Logo e [identidad visual](branding/README.md).
 - [x] [Maqueta](docs/maqueta/index.html) de la pantalla principal.
-- [ ] Opiniones de otras personas sobre la maqueta.
-- [ ] Visto bueno del usuario a la especificación y a la maqueta.
+- [x] Visto bueno del usuario a la especificación y a la maqueta.
+- [ ] Opiniones de otras personas sobre la maqueta. Pueden llegar durante la fase 2: afectan a la
+      interfaz, no al motor.
 
 **Salida:** el usuario aprueba las dos.
 
