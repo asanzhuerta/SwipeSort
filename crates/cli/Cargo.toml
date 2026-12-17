@@ -1,0 +1,22 @@
+[package]
+name = "swipesort-cli"
+description = "Simulates sorting a folder: it reads and tells, and never changes anything"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+swipesort-domain = { path = "../domain" }
+swipesort-ops = { path = "../ops" }
+swipesort-scan = { path = "../scan" }
+swipesort-windows = { path = "../windows" }
+
+[dev-dependencies]
+swipesort-fixtures = { path = "../fixtures" }
+
+[lints]
+workspace = true

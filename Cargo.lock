@@ -611,6 +611,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "swipesort-cli"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "swipesort-domain",
+ "swipesort-fixtures",
+ "swipesort-ops",
+ "swipesort-scan",
+ "swipesort-windows",
+]
+
+[[package]]
 name = "swipesort-domain"
 version = "0.1.0"
 dependencies = [
