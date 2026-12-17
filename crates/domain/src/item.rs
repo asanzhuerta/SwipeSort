@@ -54,6 +54,16 @@ impl ItemKind {
     }
 }
 
+impl From<ItemKind> for EntryKind {
+    fn from(kind: ItemKind) -> Self {
+        match kind {
+            ItemKind::File => Self::File,
+            ItemKind::Folder | ItemKind::Project(_) => Self::Folder,
+            ItemKind::Link => Self::Link,
+        }
+    }
+}
+
 impl From<EntryKind> for ItemKind {
     fn from(kind: EntryKind) -> Self {
         match kind {
