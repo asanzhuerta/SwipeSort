@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwipeSort, maqueta para opinar</title>
+<!-- Todos los archivos son inventados y nada toca el disco. Para capturas: ?card=4&lang=en o ?view=summary -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112.5,600;112.5,700&family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0b0a;--s1:#15130f;--s2:#1d1a16;--s3:#29251f;--ink:#f1e9dc;--mut:#b3aa9c;
+--line:rgb(241 233 220/.13);--line2:rgb(241 233 220/.26);--acc:#3ddbb0;
+--keep:#3ddbb0;--out:#ff8370;--move:#8ab0ff;--later:#f3c65b;
+--disp:Archivo,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--ink);overflow-x:clip;
+font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;background:radial-gradient(ellipse 60% 50% at 50% 40%,rgb(61 219 176/.08),transparent 70%) var(--bg)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+b{font-weight:500}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+h1,h2,.name{font-family:var(--disp);font-stretch:112.5%;text-wrap:balance}
+
+header{display:flex;align-items:center;gap:10px 20px;padding:12px 24px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;font:700 21px/1 var(--disp);font-stretch:112.5%;letter-spacing:-.02em}
+.brand svg{width:40px;height:40px;flex:none}
+.chips{display:flex;gap:8px;margin:0 auto}
+.chips span{border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-size:14px;color:var(--mut);white-space:nowrap}
+.chips span:first-child{background:var(--s2);color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lang button{border:0;background:none;min-width:44px;min-height:40px;font-size:14px;color:var(--mut)}
+.lang [aria-pressed=true]{background:var(--s3);color:var(--ink)}
+.ghost{border:1px solid var(--line2);background:none;border-radius:8px;min-height:42px;padding:0 15px;font-size:14px;font-weight:500}
+.ghost:hover{background:var(--s2)}
+
+main{flex:1;display:flex;flex-direction:column}
+#play{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px 16px 14px}
+.deck{position:relative;width:min(560px,100%);height:clamp(400px,calc(100dvh - 318px),540px)}
+.card{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--s1);border:1px solid var(--line2);
+border-radius:20px;overflow:hidden;box-shadow:0 22px 55px rgb(0 0 0/.5);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .26s;touch-action:none;user-select:none}
+.card.d0{cursor:grab;z-index:3}
+.card.d1{transform-origin:50% 100%;transform:translateY(11px) scale(.96);z-index:2}
+.card.d2{transform-origin:50% 100%;transform:translateY(22px) scale(.92);z-index:1}
+.d1>*,.d2>*{opacity:.22}
+.drag{transition:none;cursor:grabbing}
+.gone{z-index:4;opacity:0;transition-duration:.34s;pointer-events:none}
+.gone.keep{transform:translate(120%,4%) rotate(16deg)}
+.gone.out{transform:translate(-120%,4%) rotate(-16deg)}
+.gone.move{transform:translateY(-115%) scale(.85)}
+.gone.later{transform:translateY(110%) scale(.9)}
+.no-way{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.stamp{position:absolute;z-index:5;top:26px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:8px;padding:8px 16px;border:3px solid;
+border-radius:10px;background:rgb(12 11 10/.85);font:700 20px/1.1 var(--disp);white-space:nowrap;opacity:0;pointer-events:none}
+
+.pv{position:relative;display:grid;place-items:center;background:#0f0d0a;border-bottom:1px solid var(--line);overflow:hidden}
+.kind{position:absolute;top:12px;left:12px;z-index:2;background:rgb(12 11 10/.82);border:1px solid var(--line2);border-radius:6px;padding:4px 10px;font-size:13px}
+.full{width:100%;height:100%;display:block}
+.mos{width:100%;height:100%;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:4px;padding:4px}
+.mos svg{width:100%;height:100%;border-radius:4px}
+.list{width:min(400px,86%);padding-top:34px;font:13px/1.95 var(--mono);color:var(--mut)}
+.list div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line)}
+.list b{font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab{width:100%;height:100%;display:grid;grid-template-columns:1fr 1fr}
+.ab div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:44px 12px 12px;font-size:13px;line-height:1.35;text-align:center;color:var(--mut)}
+.ab div+div{border-left:1px dashed var(--line2)}
+.ab strong{font:700 26px/1 var(--disp);color:var(--ink)}
+.ab em{font-style:normal;color:var(--keep)}
+.ab svg{width:66px}
+.split{width:min(420px,86%);display:grid;gap:14px;padding-top:30px}
+.bar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--mut)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+table{border-collapse:collapse;font:13px/1.3 var(--mono);color:var(--mut);margin-top:30px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+th{color:var(--ink);font-weight:400;background:var(--s2)}
+pre{margin:30px 0 0;font:13px/1.5 var(--mono)}
+.pv:has(.intro){container-type:size}
+.intro{display:grid;justify-items:center;gap:10px;padding:10px 22px;text-align:center}
+.intro svg{width:min(150px,44cqh)}
+.intro h1{margin:0;font-size:clamp(24px,5vw,32px);line-height:1.1;letter-spacing:-.02em}
+
+.txt{padding:14px 20px 16px;display:grid;gap:9px}
+.name{margin:0;font-size:19px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.meta{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.why{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.45;color:var(--mut)}
+.why li{position:relative;padding-left:15px}
+.why li::before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.why .ok::before{background:var(--keep)}
+.why .hey{color:var(--ink)}
+.why .hey::before{background:var(--later)}
+.to{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35;border-radius:10px;padding:8px 12px;border:1px solid rgb(138 176 255/.45);background:rgb(138 176 255/.09)}
+.to svg{color:var(--move)}
+.to.stop{border-color:var(--line2);background:none}
+.to.stop svg{color:var(--later)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(560px,100%);margin-top:22px}
+.acts button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;padding:8px 4px;border-radius:14px;font-size:15px;font-weight:500;line-height:1.2;
+color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}
+.acts button:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}
+.more{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
+.more button{border:0;background:none;min-height:40px;font-size:14px;color:var(--mut)}
+.more button:hover{color:var(--ink)}
+kbd{font:12px/1 var(--mono);border:1px solid var(--line2);border-radius:4px;padding:2px 5px;margin-right:6px}
+
+footer{display:flex;align-items:center;gap:12px 34px;padding:12px 24px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer b{color:var(--ink);font-weight:500}
+.prog{flex:1;max-width:400px}
+.prog p{display:flex;justify-content:space-between;margin:0 0 6px}
+.prog div{height:5px;border-radius:3px;background:var(--s3);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .26s}
+footer>span:first-of-type{margin-left:auto}
+
+.sheet{width:min(760px,100%);margin:0 auto;padding:34px 20px 48px}
+.sheet h1{margin:0 0 8px;font-size:clamp(28px,5vw,36px);line-height:1.1;letter-spacing:-.02em}
+.sheet>p{margin:0 0 24px;color:var(--mut);max-width:62ch}
+.rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
+.rows li{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:9px 16px}
+.rows li+li{border-top:1px solid var(--line)}
+.rows span{display:flex;align-items:center;gap:8px;font-weight:500}
+.rows small{display:block;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.main{border:0;border-radius:10px;min-height:48px;padding:0 22px;font-weight:500;background:var(--acc);color:#07231b}
+.main:hover{background:#62e6c2}
+.go .ghost{min-height:48px;font-size:16px}
+
+fieldset{border:0;margin:0 0 26px;padding:0}
+legend,.lab{display:block;padding:0;margin-bottom:10px;font-weight:500;font-size:17px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:99px;cursor:pointer}
+.opts input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.opts label:hover{background:var(--s2)}
+.opts label:has(:checked){border-color:var(--acc);background:rgb(61 219 176/.14);color:var(--acc)}
+.opts label:has(:focus-visible){outline:2px solid var(--acc);outline-offset:3px}
+textarea,input[type=text]{width:100%;background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:11px 14px}
+textarea{min-height:96px;resize:vertical}
+#out{margin:0;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 var(--mono);color:var(--mut);background:var(--s1);border:1px solid var(--line);border-radius:12px}
+
+#toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;z-index:9;width:max-content;max-width:min(520px,92vw);padding:11px 18px;border-radius:10px;background:var(--s3);
+border:1px solid var(--line2);box-shadow:0 12px 30px rgb(0 0 0/.5);font-size:15px;opacity:0;transition:opacity .16s;pointer-events:none}
+#toast.on{opacity:1}
+
+@media(max-width:860px){.chips{display:none}.lang{margin-left:auto}}
+@media(max-width:600px){
+header{padding:10px 14px;gap:10px}.brand{font-size:18px}.brand svg{width:34px;height:34px}.ghost{padding:0 12px}
+#play{padding:12px 12px 6px;gap:8px}.deck{height:clamp(390px,calc(100dvh - 306px),560px)}
+.more button:has(kbd){display:none}.more kbd,.acts small{display:none}.more .undo{display:block!important}
+footer{padding:10px 14px;flex-wrap:wrap;font-size:13px;gap:6px 18px}.prog{flex-basis:100%;max-width:none}footer>span:first-of-type{margin:0}
+.rows li{grid-template-columns:minmax(0,1fr) auto}.rows li span{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>SwipeSort</div>
+  <div class="chips" id="chips"></div>
+  <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-label="Español">ES</button><button type="button" data-lang="en" aria-label="English">EN</button></div>
+  <button class="ghost" type="button" id="opine"></button>
+</header>
+
+<main>
+  <section id="play">
+    <div class="deck" id="deck"></div>
+    <div class="acts" id="acts"></div>
+    <div class="more" id="more"></div>
+  </section>
+  <section class="sheet" id="sum" hidden></section>
+  <section class="sheet" id="ask" hidden></section>
+</main>
+
+<footer id="foot">
+  <div class="prog"><p><span id="pl"></span><b id="pn"></b></p><div><i id="pb"></i></div></div>
+  <span><span id="rl"></span> <b id="rn"></b></span>
+</footer>
+<div id="toast" role="status"></div>
+<p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64">
+<circle cx="32" cy="32" r="31" fill="#15130f" stroke="#29251f" stroke-width="2"/>
+<g transform="translate(32 32) scale(.72) translate(-32 -31)" fill="none" stroke-width="5">
+<path d="M12 44V13a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v31" transform="rotate(-10 20 46)" stroke="#f1e9dc"/>
+<rect x="36" y="3.5" width="17.5" height="25" rx="4" transform="rotate(18 44 16)" stroke="#3ddbb0"/>
+<rect x="5.5" y="44" width="53" height="15" rx="4" stroke="#f1e9dc"/><path d="M15 51.5h13" stroke="#f1e9dc"/>
+<circle cx="47.5" cy="51.5" r="3.2" fill="#3ddbb0"/></g></symbol></svg>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+
+const ICON={
+  keep:'<path d="M5 12h14M13 6l6 6-6 6"/>',out:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  move:'<path d="M12 19V5M6 11l6-6 6 6"/>',later:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const icon=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+const T={
+es:{
+  chips:['Descargas','Todos los tipos','Todos los formatos'],opine:'Opinar',
+  act:{keep:'Se queda',out:'Fuera',move:'Mover',later:'Luego'},
+  dup:{keep:'Me quedo B',out:'Me quedo A',move:'Las dos',later:'Luego'},
+  undo:'Deshacer',play:'Reproducir',enter:'Entrar',batch:'Cartas decididas',review:'En revisión',
+  noUndo:'Todavía no hay nada que deshacer.',playMsg:'En la app sonaría aquí mismo, dentro de la carta.',
+  enterMsg:'En la app entrarías en la carpeta y verías su contenido carta a carta.',
+  introH:'Ordena tu disco como si fuera Tinder',
+  introP:'Esto es una maqueta con diez archivos inventados: no toca nada de tu equipo. Arrastra cada carta, usa las flechas del teclado o pulsa los botones.',
+  introW:['<b>Fuera</b> no borra: aparta el archivo para revisarlo después.','<b>Mover</b> acepta la carpeta que propone la carta.'],
+  introGo:'Desliza esta carta para empezar',
+  sumH:'Resumen del lote',sumP:'Nada ha cambiado todavía en el disco. Repasa las decisiones, corrige lo que quieras y aplícalas juntas. En la app, este resumen sale cada 100 cartas.',
+  change:'Cambiar',apply:'Aplicar y opinar',restart:'Empezar de nuevo',
+  sub:{keep:'No se toca',out:'A la carpeta de revisión',later:'Vuelve en la próxima sesión',both:'Se conservan las dos copias',dup:'La otra copia va a revisión'},
+  askH:'¿Qué te ha parecido?',askP:'Son dos minutos. Al final copias el texto y se lo envías a quien te pasó este enlace: la página no manda nada por su cuenta.',
+  Q:[['arrows','¿Entendiste qué hacía cada flecha?',['A la primera','Tras un par de cartas','No del todo']],
+     ['pace','¿Qué tal se lleva decidir carta a carta?',['Ágil','Bien','Lento','Agobia']],
+     ['trust','¿Te fiarías de usarla con tus archivos?',['Sí','Con dudas','No']],
+     ['use','¿La usarías?',['Sí','Quizá','No']]],
+  best:'¿Qué cartas te ayudaron más a decidir?',miss:'¿Qué cambiarías o qué has echado de menos?',
+  missP:'Lo que sea: algo que no entendiste, una función, un color…',who:'Tu nombre (opcional)',
+  yours:'Tu opinión, lista para enviar',copy:'Copiar mi opinión',copied:'Copiada. Ya puedes pegarla en el chat.',
+  copyNo:'No se ha podido copiar. Mantén pulsado el texto para seleccionarlo.',back:'Volver a las cartas',
+  outT:'Opinión sobre SwipeSort',outN:'De',outB:'Cartas que más ayudaron',outM:'Cambiaría',outD:'Decisiones',none:'sin responder'},
+en:{
+  chips:['Downloads','All types','All formats'],opine:'Feedback',
+  act:{keep:'Keep',out:'Out',move:'Move',later:'Later'},
+  dup:{keep:'Keep B',out:'Keep A',move:'Both',later:'Later'},
+  undo:'Undo',play:'Play',enter:'Open',batch:'Cards decided',review:'In review',
+  noUndo:'Nothing to undo yet.',playMsg:'In the app it would play right here, inside the card.',
+  enterMsg:'In the app you would step into the folder and go through it card by card.',
+  introH:'Sort your drive as if it were Tinder',
+  introP:'This is a mock-up with ten invented files: it touches nothing on your device. Drag each card, use the arrow keys or press the buttons.',
+  introW:['<b>Out</b> deletes nothing: it sets the file aside for review.','<b>Move</b> accepts the folder the card suggests.'],
+  introGo:'Swipe this card to start',
+  sumH:'Batch summary',sumP:'Nothing has changed on the disk yet. Go over the decisions, fix any of them and apply them together. In the app this summary appears every 100 cards.',
+  change:'Change',apply:'Apply and give feedback',restart:'Start again',
+  sub:{keep:'Stays where it is',out:'To the review folder',later:'Back in the next session',both:'Both copies are kept',dup:'The other copy goes to review'},
+  askH:'What did you think?',askP:'It takes two minutes. At the end, copy the text and send it to whoever shared this link: the page sends nothing by itself.',
+  Q:[['arrows','Was it clear what each arrow did?',['Right away','After a few cards','Not really']],
+     ['pace','How does deciding card by card feel?',['Quick','Fine','Slow','Overwhelming']],
+     ['trust','Would you trust it with your files?',['Yes','With doubts','No']],
+     ['use','Would you use it?',['Yes','Maybe','No']]],
+  best:'Which cards helped you decide the most?',miss:'What would you change, or what was missing?',
+  missP:'Anything: something unclear, a feature, a colour…',who:'Your name (optional)',
+  yours:'Your feedback, ready to send',copy:'Copy my feedback',copied:'Copied. You can paste it in the chat now.',
+  copyNo:'It could not be copied. Press and hold the text to select it.',back:'Back to the cards',
+  outT:'SwipeSort feedback',outN:'From',outB:'Most helpful cards',outM:'Would change',outD:'Decisions',none:'not answered'}};
+
+/* Vistas previas dibujadas */
+const shot=n=>{const c=['#2d4a63','#5a3d52','#2f5548','#5c4a2c'][n%4],w=20+n*7%34;
+  return `<svg viewBox="0 0 80 50" preserveAspectRatio="none"><rect width="80" height="50" fill="${c}"/><rect width="80" height="7" fill="#0c0b0a" opacity=".5"/><rect x="6" y="13" width="${w}" height="5" fill="#f1e9dc" opacity=".8"/><rect x="6" y="23" width="66" height="3" fill="#f1e9dc" opacity=".35"/><rect x="6" y="30" width="${70-w}" height="3" fill="#f1e9dc" opacity=".35"/><rect x="6" y="37" width="50" height="3" fill="#f1e9dc" opacity=".35"/></svg>`};
+const paper='<svg viewBox="0 0 66 86" aria-hidden="true"><rect width="66" height="86" rx="3" fill="#efe7d9"/><rect x="9" y="10" width="32" height="6" fill="#4b443a"/><g fill="#b9ae9d"><rect x="9" y="24" width="48" height="4"/><rect x="9" y="33" width="42" height="4"/><rect x="9" y="42" width="48" height="4"/><rect x="9" y="51" width="30" height="4"/><rect x="9" y="64" width="22" height="14"/></g></svg>';
+const sea='<svg class="full" viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="560" height="300" fill="#f0a06a"/><rect y="70" width="560" height="60" fill="#f6b87d"/><rect y="118" width="560" height="60" fill="#fbd29a"/><circle cx="392" cy="158" r="34" fill="#fff1cf"/><path d="M0 176 90 120l70 34 60-24 100 46z" fill="#6a4a5e"/><rect y="174" width="560" height="126" fill="#2c5f78"/><path d="M330 190h124M346 204h92M360 218h64" stroke="#fbd29a" stroke-width="5" stroke-linecap="round"/><path d="M0 300c90-46 200-58 300-30s180 22 260 10v20z" fill="#d9b48a"/><path d="M150 236V152l46 72z" fill="#f1e9dc"/><path d="M118 240h84l-14 18h-58z" fill="#8c3b34"/></svg>';
+const wave=()=>{let b='';for(let i=0;i<64;i++){const h=12+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*92+(i*37%11);b+=`<rect x="${i*7+6}" y="${75-h/2}" width="4" height="${h}" rx="2" fill="${i<22?'#3ddbb0':'#8a7f70'}"/>`}
+  return `<svg style="width:88%" viewBox="0 0 456 150" aria-hidden="true">${b}</svg>`};
+const split=(parts,lines)=>`<div class="split"><div class="bar">${parts.map(p=>`<i style="width:${p[1]}%;background:${p[2]}"></i>`).join('')}</div><div class="key">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} ${p[1]} %</span>`).join('')}</div><div class="list" style="width:100%;padding:0">${lines.map(l=>`<div><b>${l[0]}</b><span>${l[1]}</span></div>`).join('')}</div></div>`;
+const list=r=>`<div class="list">${r.map(l=>`<div><b>${l[0]}</b><span>${l[1]}</span></div>`).join('')}</div>`;
+
+/* Diez cartas inventadas. mb: tamaño; why: pistas [clase, texto]; to: destino propuesto */
+const CARDS=[
+{id:'group',mb:64,pv:()=>`<div class="mos">${[...Array(12).keys()].map(shot).join('')}</div>`,
+ es:{kind:'Grupo',name:'37 capturas de pantalla',meta:'64 MB, marzo de 2023',why:[['','Mismo tipo y mismo mes'],['','Ninguna se ha abierto en 2 años']],to:'Personal\\Capturas'},
+ en:{kind:'Group',name:'37 screenshots',meta:'64 MB, March 2023',why:[['','Same type and same month'],['','None opened in 2 years']],to:'Personal\\Screenshots'}},
+{id:'zip',mb:84,pv:L=>list(L=='es'?[['lecturas.csv','41 MB'],['memoria.docx','12 MB'],['fotos\\montaje-01.jpg','6 MB'],['codigo\\principal.py','9 KB'],['y 124 más','25 MB']]:[['readings.csv','41 MB'],['report.docx','12 MB'],['photos\\build-01.jpg','6 MB'],['code\\main.py','9 KB'],['and 124 more','25 MB']]),
+ es:{kind:'Comprimido',name:'practica-sensores.zip',meta:'84 MB, octubre de 2022',why:[['ok','Ya está descomprimido al lado: los 128 archivos coinciden'],['','Se puede volver a descargar de campus.example.org']],to:'Universidad\\Grado\\Sistemas empotrados'},
+ en:{kind:'Archive',name:'sensor-lab.zip',meta:'84 MB, October 2022',why:[['ok','Already extracted next to it: all 128 files match'],['','Can be downloaded again from campus.example.org']],to:'University\\Degree\\Embedded systems'}},
+{id:'photo',mb:4.1,pv:()=>sea,
+ es:{kind:'Foto',name:'IMG_20230812_2041.jpg',meta:'4,1 MB, 12 de agosto de 2023, 20:41',why:[['hey','Es la única copia'],['','Hay otras 52 fotos de ese fin de semana']],to:'Personal\\Fotos y vídeos\\2023\\Fin de semana en la costa'},
+ en:{kind:'Photo',name:'IMG_20230812_2041.jpg',meta:'4.1 MB, 12 August 2023, 20:41',why:[['hey','This is the only copy'],['','There are 52 more photos from that weekend']],to:'Personal\\Photos and videos\\2023\\Weekend on the coast'}},
+{id:'dup',mb:6.2,dup:1,pv:L=>L=='es'?`<div class="ab"><div><strong>A</strong>${paper}Descargas\\<br>apuntes (1).pdf<em>&nbsp;</em></div><div><strong>B</strong>${paper}Universidad\\Máster\\<br>apuntes.pdf<em>Mejor colocado</em></div></div>`:`<div class="ab"><div><strong>A</strong>${paper}Downloads\\<br>notes (1).pdf<em>&nbsp;</em></div><div><strong>B</strong>${paper}University\\Master\\<br>notes.pdf<em>Better placed</em></div></div>`,
+ es:{kind:'Duplicado',name:'El mismo PDF está en dos sitios',meta:'6,2 MB cada uno, contenido idéntico',why:[['ok','Te sugiero quedarte con B: está en una carpeta ordenada']]},
+ en:{kind:'Duplicate',name:'The same PDF is in two places',meta:'6.2 MB each, identical content',why:[['ok','Suggestion: keep B, it is in a sorted folder']]}},
+{id:'audio',mb:31,play:1,pv:wave,
+ es:{kind:'Audio',name:'idea-guitarra-03.wav',meta:'31 MB, 1:42, enero de 2025',why:[['hey','Lo usa 1 proyecto de REAPER: se actualizará su ruta'],['','Última vez abierto hace 3 semanas']],to:'Música\\Proyectos\\Demo de otoño\\Audio'},
+ en:{kind:'Audio',name:'guitar-idea-03.wav',meta:'31 MB, 1:42, January 2025',why:[['hey','Used by 1 REAPER project: its path will be updated'],['','Last opened 3 weeks ago']],to:'Music\\Projects\\Autumn demo\\Audio'}},
+{id:'folder',mb:1230,enter:1,pv:L=>L=='es'?split([['Vídeo',58,'#8ab0ff'],['PDF',27,'#f3c65b'],['Código',15,'#3ddbb0']],[['clase-07.mp4','412 MB'],['clase-06.mp4','301 MB'],['libro-base.pdf','96 MB']]):split([['Video',58,'#8ab0ff'],['PDF',27,'#f3c65b'],['Code',15,'#3ddbb0']],[['lecture-07.mp4','412 MB'],['lecture-06.mp4','301 MB'],['textbook.pdf','96 MB']]),
+ es:{kind:'Carpeta',name:'Visión artificial',meta:'1,2 GB, 214 archivos, último cambio en mayo de 2024',why:[['','Parece una asignatura: hay otras 6 carpetas como esta']],to:'Universidad\\Máster\\Visión artificial'},
+ en:{kind:'Folder',name:'Computer vision',meta:'1.2 GB, 214 files, last changed in May 2024',why:[['','Looks like a course: there are 6 more folders like it']],to:'University\\Master\\Computer vision'}},
+{id:'db',mb:18,pv:L=>L=='es'?'<table><tr><th>id</th><th>producto</th><th>stock</th></tr><tr><td>1</td><td>Cable XLR</td><td>14</td></tr><tr><td>2</td><td>Pie de micro</td><td>5</td></tr><tr><td>3</td><td>Púas 0,88</td><td>120</td></tr></table>':'<table><tr><th>id</th><th>product</th><th>stock</th></tr><tr><td>1</td><td>XLR cable</td><td>14</td></tr><tr><td>2</td><td>Mic stand</td><td>5</td></tr><tr><td>3</td><td>Picks 0.88</td><td>120</td></tr></table>',
+ es:{kind:'Base de datos',name:'inventario.db',meta:'18 MB, SQLite, 3 tablas y 2.140 filas',why:[['','La creó una práctica de clase, en la misma carpeta'],['hey','Es la única copia']],to:'Universidad\\Grado\\Bases de datos'},
+ en:{kind:'Database',name:'inventory.db',meta:'18 MB, SQLite, 3 tables and 2,140 rows',why:[['','Created by a class exercise in the same folder'],['hey','This is the only copy']],to:'University\\Degree\\Databases'}},
+{id:'project',mb:640,enter:1,block:1,pv:L=>L=='es'?split([['Audio',91,'#3ddbb0'],['Copias',7,'#8a7f70'],['Proyecto',2,'#f3c65b']],[['Pistas','18'],['Audios que usa','42'],['Audios sin usar','9 (120 MB)']]):split([['Audio',91,'#3ddbb0'],['Backups',7,'#8a7f70'],['Project',2,'#f3c65b']],[['Tracks','18'],['Audio files in use','42'],['Unused audio files','9 (120 MB)']]),
+ es:{kind:'Proyecto de REAPER',name:'Demo de otoño',meta:'640 MB, abierto hace 3 semanas',why:[['','Puedes entrar y limpiar los 9 audios que no usa']],stop:'No se puede mover: un plugin guarda rutas que aún no sé reparar'},
+ en:{kind:'REAPER project',name:'Autumn demo',meta:'640 MB, opened 3 weeks ago',why:[['','You can step in and clean up the 9 unused files']],stop:'Cannot be moved: a plugin stores paths I cannot repair yet'}},
+{id:'tab',mb:.1,play:1,pv:()=>'<pre>e|-----------0-----------|\nB|-------1-------1-------|\nG|-----0-----------0-----|\nD|---2---------------2---|\nA|-3---------------------|\nE|-----------------------|</pre>',
+ es:{kind:'Tablatura',name:'ejercicio-arpegios.gp5',meta:'96 KB, Guitar Pro, 3 pistas',why:[['','De 12 tablaturas como esta, moviste 11']],to:'Música\\Tablaturas'},
+ en:{kind:'Tab',name:'arpeggio-practice.gp5',meta:'96 KB, Guitar Pro, 3 tracks',why:[['','Of 12 tabs like this one, you moved 11']],to:'Music\\Tabs'}},
+{id:'app',mb:310,enter:1,pv:L=>list([['MapEditor.exe','48 MB'],['runtime.dll','96 MB'],[L=='es'?'datos\\':'data\\','160 MB'],['config.ini','2 KB']]),
+ es:{kind:'Programa portable',name:'MapEditor',meta:'310 MB, no está instalado ni abierto',why:[['ok','Se mueve entero y se corrige su acceso directo']],to:'Programas portables\\MapEditor'},
+ en:{kind:'Portable program',name:'MapEditor',meta:'310 MB, not installed and not running',why:[['ok','It moves as a whole and its shortcut is fixed']],to:'Portable programs\\MapEditor'}}];
+
+const KEYS={ArrowRight:'keep',ArrowLeft:'out',ArrowUp:'move',ArrowDown:'later'};
+const ORDER=['out','later','move','keep'];
+let S={lang:(navigator.language||'es').startsWith('es')?'es':'en',view:'play',at:-1,did:[],edit:null,ans:{}};
+const t=()=>T[S.lang];
+const labels=c=>c?.dup?t().dup:t().act;
+const size=mb=>{const[n,u]=mb>=1000?[(mb/1000).toFixed(1),'GB']:[mb&&mb<10?mb.toFixed(1):Math.round(mb),'MB'];return(S.lang=='es'?String(n).replace('.',','):n)+' '+u};
+const current=()=>S.edit??S.at;
+const reviewed=()=>CARDS.reduce((a,c,i)=>a+(c.dup?(S.did[i]=='keep'||S.did[i]=='out'):S.did[i]=='out')*c.mb,0);
+
+let timer;
+function say(msg){$('#toast').textContent=msg;$('#toast').classList.add('on');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('on'),3200)}
+
+function face(i){
+  if(i<0)return `<div class="pv"><div class="intro"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><h1>${t().introH}</h1></div></div><div class="txt"><p style="margin:0">${t().introP}</p><ul class="why">${t().introW.map(w=>`<li>${w}</li>`).join('')}</ul><div class="to stop" style="justify-content:center;color:var(--acc);font-weight:500">${t().introGo}</div></div>`;
+  const c=CARDS[i],x=c[S.lang];
+  const dest=x.stop?`<div class="to stop">${icon('lock')}<span>${x.stop}</span></div>`:x.to?`<div class="to">${icon('move')}<span>${x.to}</span></div>`:'';
+  return `<div class="pv"><span class="kind">${x.kind}</span>${c.pv(S.lang)}</div><div class="txt"><div><h2 class="name">${x.name}</h2><p class="meta">${x.meta}</p></div><ul class="why">${x.why.map(w=>`<li class="${w[0]}">${w[1]}</li>`).join('')}</ul>${dest}</div>`}
+
+function drawDeck(){
+  const i=current(),n=S.edit==null?Math.min(3,CARDS.length-i):1;
+  $('#deck').querySelectorAll('.card:not(.gone)').forEach(e=>e.remove());
+  for(let d=n-1;d>=0;d--){const e=document.createElement('article');e.className='card d'+d;e.innerHTML=face(i+d)+(d?'':'<div class="stamp"></div>');if(d)e.setAttribute('aria-hidden','true');$('#deck').append(e)}
+  $('#live').textContent=i<0?t().introH:`${CARDS[i][S.lang].kind}: ${CARDS[i][S.lang].name}`}
+
+function drawChrome(){
+  const c=CARDS[current()],L=labels(c);
+  document.documentElement.lang=S.lang;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==S.lang));
+  $('#chips').innerHTML=t().chips.map(x=>`<span>${x}</span>`).join('');
+  $('#opine').textContent=t().opine;$('#opine').hidden=S.view=='ask';
+  $('#acts').innerHTML=ORDER.map(k=>`<button type="button" data-act="${k}" style="--c:var(--${k})">${icon(k)}${L[k]}</button>`).join('');
+  $('#more').innerHTML=`<button type="button" class="undo" data-do="undo"><kbd>Z</kbd>${t().undo}</button>`+(c?.play?`<button type="button" data-do="play"><kbd>${S.lang=='es'?'Espacio':'Space'}</kbd>${t().play}</button>`:'')+(c?.enter?`<button type="button" data-do="enter"><kbd>${S.lang=='es'?'Intro':'Enter'}</kbd>${t().enter}</button>`:'');
+  const n=S.did.filter(Boolean).length;
+  $('#pl').textContent=t().batch;$('#pn').textContent=`${n} / ${CARDS.length}`;$('#pb').style.width=n/CARDS.length*100+'%';
+  $('#rl').textContent=t().review;$('#rn').textContent=size(reviewed())}
+
+function draw(){
+  for(const[id,v]of[['play','play'],['sum','sum'],['ask','ask']])$('#'+id).hidden=S.view!=v;
+  $('#foot').hidden=S.view=='ask';
+  drawChrome();
+  if(S.view=='play')drawDeck();
+  if(S.view=='sum')drawSum();
+  if(S.view=='ask')drawAsk()}
+function show(v){S.view=v;$('#toast').classList.remove('on');draw();scrollTo(0,0)}
+
+function decide(k){
+  if(S.view!='play')return;
+  const i=current(),c=CARDS[i],e=$('.card.d0');
+  if(!e)return;
+  if(c?.block&&k=='move'){e.style.transform='';stamp(e);e.classList.remove('no-way');void e.offsetWidth;e.classList.add('no-way');say(c[S.lang].stop+'.');return}
+  e.className='card gone';e.style.transform='';void e.offsetWidth;e.classList.add(k);setTimeout(()=>e.remove(),360);
+  if(i<0)S.at=0;
+  else{S.did[i]=k;if(S.edit!=null){S.edit=null;return show(S.at>=CARDS.length?'sum':'play')}S.at++}
+  if(S.at>=CARDS.length)show('sum');else draw()}
+
+function undo(){
+  if(S.view!='play')return;
+  if(S.edit!=null||S.at<1)return say(t().noUndo);
+  S.at--;S.did[S.at]=null;draw()}
+
+function drawSum(){
+  $('#sum').innerHTML=`<h1>${t().sumH}</h1><p>${t().sumP}</p><ul class="rows">${CARDS.map((c,i)=>{
+    const k=S.did[i];if(!k)return'';const x=c[S.lang],u=t().sub;
+    const s=c.dup?(k=='move'?u.both:k=='later'?u.later:u.dup):k=='move'?x.to:u[k];
+    return `<li><span style="color:var(--${k})">${icon(k)}${labels(c)[k]}</span><div>${x.name}<small>${s}</small></div><button class="ghost" type="button" data-edit="${i}" aria-label="${t().change}: ${x.name}">${t().change}</button></li>`}).join('')}</ul><div class="go"><button class="main" type="button" data-do="ask">${t().apply}</button><button class="ghost" type="button" data-do="restart">${t().restart}</button></div>`}
+
+function feedback(){
+  const a=S.ans,q=t().Q.map(([id,l,o])=>`${l} ${o[a[id]]??t().none}`);
+  const cnt=ORDER.map(k=>[k,S.did.filter(d=>d==k).length]).filter(x=>x[1]).map(([k,n])=>`${n} ${t().act[k].toLowerCase()}`);
+  const best=CARDS.filter(c=>a['b-'+c.id]).map(c=>c[S.lang].kind);
+  return [t().outT,a.who&&`${t().outN}: ${a.who}`,...q,best.length&&`${t().outB}: ${best.join(', ')}`,a.miss&&`${t().outM}: ${a.miss}`,cnt.length&&`${t().outD}: ${cnt.join(', ')}`].filter(Boolean).join('\n')}
+
+function drawAsk(){
+  const a=S.ans;
+  $('#ask').innerHTML=`<h1>${t().askH}</h1><p>${t().askP}</p><form>${t().Q.map(([id,l,o])=>`<fieldset><legend>${l}</legend><div class="opts">${o.map((x,i)=>`<label><input type="radio" id="${id}-${i}" name="${id}" value="${i}" ${a[id]===i?'checked':''}>${x}</label>`).join('')}</div></fieldset>`).join('')}
+  <fieldset><legend>${t().best}</legend><div class="opts">${CARDS.map(c=>`<label><input type="checkbox" id="b-${c.id}" ${a['b-'+c.id]?'checked':''}>${c[S.lang].kind}</label>`).join('')}</div></fieldset>
+  <fieldset><label class="lab" for="miss">${t().miss}</label><textarea id="miss" placeholder="${t().missP}">${esc(a.miss||'')}</textarea></fieldset>
+  <fieldset><label class="lab" for="who">${t().who}</label><input type="text" id="who" autocomplete="off" value="${esc(a.who||'')}"></fieldset></form>
+  <h2 class="lab">${t().yours}</h2><pre id="out"></pre><div class="go"><button class="main" type="button" data-do="copy">${t().copy}</button><button class="ghost" type="button" data-do="back">${t().back}</button></div>`;
+  $('#out').textContent=feedback()}
+
+/* Arrastrar */
+const stamp=(e,k)=>{const s=e.querySelector('.stamp');if(!s)return;s.style.opacity=k?1:0;if(k){s.style.color=`var(--${k})`;s.innerHTML=icon(k)+labels(CARDS[current()])[k]}};
+let p=null;
+const pull=e=>{const x=e.clientX-p.x,y=e.clientY-p.y,far=Math.max(Math.abs(x),Math.abs(y))>70;return{x,y,k:!far?null:Math.abs(x)>Math.abs(y)?(x>0?'keep':'out'):(y<0?'move':'later')}};
+$('#deck').addEventListener('pointerdown',e=>{const c=e.target.closest('.card.d0');if(!c||e.button)return;p={x:e.clientX,y:e.clientY,c};c.setPointerCapture(e.pointerId);c.classList.add('drag')});
+$('#deck').addEventListener('pointermove',e=>{if(!p)return;const d=pull(e);p.c.style.transform=`translate(${d.x}px,${d.y}px) rotate(${d.x/22}deg)`;stamp(p.c,d.k)});
+const drop=e=>{if(!p)return;const d=pull(e),c=p.c;p=null;c.classList.remove('drag');if(d.k&&e.type=='pointerup')decide(d.k);else{c.style.transform='';stamp(c)}};
+$('#deck').addEventListener('pointerup',drop);$('#deck').addEventListener('pointercancel',drop);
+
+const DO={undo,play:()=>say(t().playMsg),enter:()=>say(t().enterMsg),ask:()=>show('ask'),
+  restart:()=>{S.at=-1;S.did=[];S.edit=null;show('play')},
+  back:()=>show(S.at>=CARDS.length?'sum':'play'),
+  copy:()=>navigator.clipboard.writeText(feedback()).then(()=>say(t().copied),()=>{getSelection().selectAllChildren($('#out'));say(t().copyNo)})};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.act)decide(d.act);else if(d.do)DO[d.do]();else if(d.edit){S.edit=+d.edit;show('play')}
+  else if(d.lang){S.lang=d.lang;draw()}else if(b.id=='opine')show('ask')});
+document.addEventListener('keydown',e=>{
+  if(S.view!='play'||e.ctrlKey||e.metaKey||e.altKey)return;
+  const c=CARDS[current()],btn=e.target.closest?.('button');
+  if(KEYS[e.key]){e.preventDefault();if(!e.repeat)decide(KEYS[e.key])}
+  else if(e.key.toLowerCase()=='z')undo();
+  else if(e.key==' '&&c?.play&&!btn){e.preventDefault();DO.play()}
+  else if(e.key=='Enter'&&c?.enter&&!btn)DO.enter()});
+$('#ask').addEventListener('input',e=>{const f=e.target;if(f.type=='radio')S.ans[f.name]=+f.value;else S.ans[f.id]=f.type=='checkbox'?f.checked:f.value.trim();$('#out').textContent=feedback()});
+$('#ask').addEventListener('submit',e=>e.preventDefault());
+
+function start(saved){
+  const q=new URLSearchParams(location.search);
+  if(saved?.lang)S=saved;
+  if(T[q.get('lang')])S.lang=q.get('lang');
+  if(q.has('card')){S.at=+q.get('card');S.did=['move','out','move','keep','move','move','later','keep','move','move'].slice(0,S.at)}
+  if(q.get('view')=='summary'){S.at=CARDS.length;S.did=['move','out','move','keep','move','move','later','keep','move','move'];S.view='sum'}
+  if(q.get('view')=='ask')S.view='ask';
+  draw()}
+start();
+}
+</script>
+</body>
+</html>
