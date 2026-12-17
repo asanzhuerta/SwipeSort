@@ -86,6 +86,29 @@ impl ProtectedZones {
         self.0.push(zone);
     }
 
+    /// Whether nothing is protected.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Only the zones strictly inside `folder`. They are enough to check anything
+    /// inside it, as long as its content is not protected.
+    #[must_use]
+    pub fn below(&self, folder: &Path) -> Self {
+        let key = PathKey::of(folder);
+        let below = self.0.iter().filter(|zone| zone.key.is_strictly_in(&key));
+        Self(below.cloned().collect())
+    }
+
+    /// Why the content of `folder` cannot be sorted, if it is protected.
+    pub fn guarding_content(&self, folder: &Path) -> Option<ZoneReason> {
+        let key = PathKey::of(folder);
+        self.0
+            .iter()
+            .find(|zone| zone.reach == Reach::Everything && zone.holds(&key))
+            .map(|zone| zone.reason)
+    }
+
     /// Why nothing can be put at or taken from `path`, if it is protected.
     pub fn guarding(&self, path: &Path) -> Option<ZoneReason> {
         self.guarding_key(&PathKey::of(path))
@@ -149,6 +172,21 @@ mod tests {
             Some(ZoneReason::UserFolder)
         );
         assert_eq!(zones().conflict(Path::new("/u/Downloads/a.zip")), None);
+    }
+
+    #[test]
+    fn the_content_of_a_main_folder_is_not_protected() {
+        assert_eq!(zones().guarding_content(Path::new("/u/Downloads")), None);
+        assert_eq!(
+            zones().guarding_content(Path::new("/u/AppData/Local")),
+            Some(ZoneReason::ProgramData)
+        );
+    }
+
+    #[test]
+    fn only_the_zones_below_matter_inside_a_folder() {
+        assert!(!zones().below(Path::new("/u")).is_empty());
+        assert!(zones().below(Path::new("/u/Downloads")).is_empty());
     }
 
     #[test]
