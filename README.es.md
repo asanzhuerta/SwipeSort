@@ -1,0 +1,81 @@
+<p align="center">
+  <img src="branding/logo.svg" alt="" width="112">
+</p>
+
+<h1 align="center">SwipeSort</h1>
+
+<p align="center">
+  <strong>Ordena tu disco como si fuera Tinder.</strong><br>
+  Carta a carta: se queda, se mueve o se aparta, con las flechas del teclado.
+</p>
+
+<p align="center">
+  <img alt="Estado: diseño" src="https://img.shields.io/badge/estado-dise%C3%B1o-3ddbb0">
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-1d1a16"></a>
+  <a href="README.md"><img alt="Read it in English" src="https://img.shields.io/badge/read_it_in-English-1d1a16"></a>
+</p>
+
+<p align="center">
+  <img src="docs/capturas/carta-es.webp" alt="Maqueta: una carta con una foto, su tamaño y fecha, el aviso de que es la única copia y la carpeta a la que iría" width="880">
+</p>
+
+> [!NOTE]
+> SwipeSort está en fase de diseño. Todavía no hay nada que descargar, y las imágenes son de una
+> maqueta con archivos inventados.
+
+## Qué hará
+
+- **Repasar una carpeta desordenada carta a carta,** con una vista previa de verdad y el contexto
+  necesario para decidir: de dónde salió, quién lo usa y si podrías recuperarlo.
+- **Construir una estructura de carpetas con sentido,** por temas, aprendiendo de lo que decides.
+- **Avisar antes de romper algo.** Mover un audio puede romper un proyecto de REAPER, y mover una
+  carpeta, un acceso directo, un entorno de Python o un worktree de git. SwipeSort encuentra esos
+  vínculos, repara los que puede comprobar y bloquea el resto explicando el motivo.
+- **No borrar nunca a tus espaldas.** Lo que descartas espera en una carpeta de revisión y después
+  va a la Papelera, y tú confirmas los dos pasos. Hasta entonces todo se puede deshacer.
+- **Quedarse en tu ordenador.** Sin cuenta, sin telemetría y sin subir nada.
+
+| ← | ↓ | ↑ | → |
+|:---:|:---:|:---:|:---:|
+| Fuera | Luego | Mover | Se queda |
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/capturas/duplicado-es.webp" alt="Maqueta: dos PDF idénticos lado a lado, marcados como A y B">
+      <strong>Duplicados, lado a lado.</strong> Comparados por contenido, no por nombre.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/capturas/proyecto-es.webp" alt="Maqueta: un proyecto de REAPER que no se puede mover, con el motivo">
+      <strong>Un proyecto es una sola carta,</strong> y se bloquea si moverlo lo rompería.
+    </td>
+  </tr>
+</table>
+
+## Prueba la maqueta
+
+Descarga el repositorio y abre [`docs/maqueta/index.html`](docs/maqueta/index.html) en el
+navegador. Funciona con las flechas, el ratón o el dedo, y no toca ningún archivo.
+
+## Hacia dónde va
+
+La primera versión, para Windows 11, se centra en vaciar la carpeta Descargas con comodidad.
+Después vendrá reparar vínculos y, más adelante, Android. Está todo en el [planning](PLANNING.md)
+y en la documentación:
+
+- [Especificación](docs/especificacion.md): qué hace y cómo se comporta.
+- [Arquitectura](docs/arquitectura.md): cómo está construido.
+- [Qué se rompe al mover](docs/riesgos-al-mover.md): cómo se detecta y se repara.
+- [Decisiones](docs/decisiones.md): qué se eligió y por qué.
+
+Hecho con Rust, [Tauri 2](https://tauri.app), Svelte 5 y SQLite.
+
+## Contribuir
+
+Ideas y opiniones son bienvenidas en [Issues](https://github.com/asanzhuerta/SwipeSort/issues).
+Las normas del código están en [CONTRIBUTING.md](CONTRIBUTING.md), en inglés. Por favor, no
+adjuntes nunca escaneos, rutas ni nombres de archivos reales.
+
+## Licencia
+
+[MIT](LICENSE)
