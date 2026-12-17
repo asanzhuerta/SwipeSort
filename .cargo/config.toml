@@ -1,0 +1,4 @@
+# The TypeScript types of the window are written from the Rust ones by
+# `cargo test -p swipesort-app`, so that they cannot drift apart.
+[env]
+TS_RS_EXPORT_DIR = { value = "desktop/src/lib/bindings", relative = true }

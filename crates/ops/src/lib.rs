@@ -20,7 +20,7 @@ mod volumes;
 pub use disk::{Disk, WindowsDisk};
 pub use engine::{Engine, Interrupted, Report};
 pub use planner::{Plan, Planner, Rejection};
-pub use review::{FOLDER_NAME as REVIEW_FOLDER, batch_label};
+pub use review::{FOLDER_NAME as REVIEW_FOLDER, batch_label, with_review};
 pub use swipesort_store::NewOperation;
 pub use trash::{Emptied, Removal, ReviewBin, Trash, WindowsTrash};
 pub use volumes::MountedVolumes;

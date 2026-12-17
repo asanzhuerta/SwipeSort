@@ -1,0 +1,30 @@
+[package]
+name = "swipesort-app"
+description = "What the user can do with SwipeSort, without the window: sessions, cards, batches"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+kamadak-exif = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+swipesort-domain = { path = "../domain" }
+swipesort-ops = { path = "../ops" }
+swipesort-scan = { path = "../scan" }
+swipesort-store = { path = "../store" }
+swipesort-windows = { path = "../windows" }
+thiserror = "2"
+toml = { version = "1", features = ["preserve_order"] }
+ts-rs = "12"
+
+[dev-dependencies]
+swipesort-fixtures = { path = "../fixtures" }
+tempfile = "3"
+
+[lints]
+workspace = true

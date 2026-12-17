@@ -30,6 +30,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The tests write the TypeScript types of the window: they must be the ones in the repository.
+      - run: git diff --exit-code -- desktop/src/lib/bindings
 
   # The rules and the database will be shared with Android: they must not need Windows.
   portable:

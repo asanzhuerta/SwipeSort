@@ -1,5 +1,7 @@
 # User data: never in the repository
 /data/
+datos/
+sesion.json
 *.db
 *.db-shm
 *.db-wal
