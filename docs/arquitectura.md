@@ -35,15 +35,18 @@ toda la lógica de decisión se prueba en milisegundos y sin tocar un disco.
 |---|---|---|
 | `swipesort-domain` | Tipos, estados de una carta, orden de la cola, agrupación, zonas intocables, sugerencias y aprendizaje | Entrada/salida |
 | `swipesort-scan` | Recorrer carpetas en paralelo, detectar proyectos, leer y escribir CSV de WinDirStat | Decidir |
+| `swipesort-windows` | Llamadas a Windows envueltas en funciones seguras: discos, carpetas conocidas, renombrar sin reemplazar, archivos en uso. Es el único con `unsafe` | Decidir |
 | `swipesort-store` | Esquema SQLite, migraciones y consultas | Reglas de negocio |
-| `swipesort-ops` | Plan, diario, ejecución, verificación, revisión y deshacer | Elegir qué mover |
+| `swipesort-ops` | Plan, diario, ejecución, verificación, revisión y deshacer. Es el único que cambia el disco | Elegir qué mover |
 | `swipesort-risk` | Detectores y reparadores de referencias | Mover archivos |
 | `swipesort-preview` | Metadatos, miniaturas, texto y radiografía | Ejecutar contenido |
+| `swipesort-cli` | Simulación por consola: lee una carpeta y cuenta lo que se podría hacer | Cambiar nada |
+| `swipesort-fixtures` | Discos de prueba inventados, con los casos difíciles | Usarse fuera de las pruebas |
 | `desktop` | Ventana, órdenes y eventos de Tauri | Lógica |
 
 ```
 SwipeSort/
-  crates/            los seis módulos del motor
+  crates/            los módulos del motor
   desktop/
     src/             interfaz en Svelte
     src-tauri/       aplicación Tauri
@@ -54,10 +57,16 @@ SwipeSort/
 
 ### Fronteras
 
-Lo que depende del mundo exterior entra por un *trait*: `FileSystem`, `Trash`, `Clock`,
-`Hasher`. En producción usan Windows; en las pruebas, un disco en memoria que puede fallar a
-propósito (disco lleno, archivo en uso, corte a mitad). Es la única abstracción prevista de
-antemano: las demás se añaden cuando haya dos usos reales.
+Todo cambio en el disco pasa por el *trait* `Disk` de `ops`, que enumera lo único que se puede
+pedir: crear o quitar una carpeta vacía, renombrar sin reemplazar nunca, y escribir o quitar el
+inventario de la revisión. No existe ninguna función para borrar un archivo del usuario. Además,
+`clippy.toml` prohíbe en todo el proyecto las funciones de `std::fs` que modifican el disco; solo
+la implementación real de `Disk` y las pruebas pueden saltarse la prohibición, con su motivo.
+
+En las pruebas, `Disk` envuelve el disco real de una carpeta temporal y puede fallar o cortar el
+proceso antes o después de cualquier llamada. Se descartó un disco en memoria: no reproduciría las
+rarezas de NTFS que más importan (rutas largas, nombres que no son Unicode, enlaces, archivos en
+uso). `Trash`, `Clock` y `Hasher` llegarán con la fase que los use, cuando haya dos usos reales.
 
 ## Recorrido de una decisión
 
@@ -76,13 +85,19 @@ Cada operación pasa por `planned → started → done → verified`, o termina 
 arrancar se revisan las operaciones a medias comparando origen y destino, y se terminan o se
 revierten. Deshacer es una operación nueva con su propia entrada, no un borrado del historial.
 
+Al revisar una operación a medias se mira primero el origen: si lo que hay allí es lo que se
+anotó, no llegó a moverse y vuelve a quedar pendiente. Si está en el destino, se da por hecha. Si
+el disco no coincide con ninguno de los dos extremos, se marca como dudosa y no se toca. Si el
+disco no está conectado, la operación espera a que vuelva. Lo pendiente nunca se reanuda solo:
+el usuario elige seguir o deshacer el lote.
+
 ### Mover y apartar
 
 | Caso | Cómo |
 |---|---|
 | Mismo disco | Renombrado. Instantáneo y atómico. |
 | Otro disco | Copiar a un nombre temporal, vaciar a disco, comparar SHA-256, renombrar y apartar el original. |
-| Descartar | Renombrado a `SwipeSort-Revisión\<lote>\` en el mismo disco, con un inventario legible junto a los archivos. |
+| Descartar | Renombrado a `SwipeSort-Revisión\<AAAA-MM-DD HH.MM.SS>\` en la raíz del mismo disco, sin subcarpetas. Si un nombre se repite, el segundo pasa a `nombre (2).ext`. Al cerrar el lote se escribe `inventario.txt` con el origen de cada elemento, para poder devolverlo a mano sin SwipeSort. |
 | De revisión a la Papelera | `IFileOperation` de Windows, exigiendo que vaya a la Papelera. Si no es posible, se detiene y pregunta. |
 
 Los enlaces simbólicos y las *junctions* se tratan como un elemento: no se recorren, y al
@@ -98,9 +113,13 @@ SQLite en modo WAL con un único escritor. Tablas principales:
 | `items` | Lo escaneado: ruta, tamaño, fechas, tipo, proyecto al que pertenece y hash si se calculó |
 | `sessions` | Carpeta, filtros, meta y progreso |
 | `decisions` | Cada decisión con su fecha y hora. Solo se añaden filas |
-| `batches`, `operations` | Lotes y diario |
+| `batches`, `operations` | Lotes y diario. Cada operación guarda el sello (tipo, tamaño y fechas) de lo que mueve |
 | `references` | Quién usa a quién: proyectos, accesos directos, configuraciones |
 | `learned` | Contadores del aprendizaje, por origen |
+
+En la fase 2 existen `decisions`, `batches` y `operations`; un *trigger* impide editar o borrar
+decisiones. Las demás tablas llegan con la fase que las usa. Las rutas se guardan relativas a la
+raíz de su disco, como texto o, si el nombre no es Unicode válido, tal cual en binario.
 
 Junto al ejecutable, en `data\`: `swipesort.db`, `config.toml` y `logs\`. Si esa carpeta no
 admite escritura, la app lo dice y pide otra; no elige una a escondidas.
@@ -150,8 +169,9 @@ El archivo exportado contiene palabras de nombres reales. Es **personal** y nunc
 | Nivel | Qué cubre |
 |---|---|
 | Unitarias | `domain` entero, formatos y casos límite |
-| De propiedades | «Aplicar y deshacer deja el disco idéntico», con árboles de archivos aleatorios |
-| De fallo | Cortar el proceso en cada paso del diario y comprobar la recuperación |
+| De propiedades | «Aplicar y deshacer deja el disco idéntico», con árboles de archivos y decisiones aleatorios |
+| De fallo | La prueba se relanza como otro proceso que muere antes y después de cada llamada al disco, y también en momentos al azar. Después se recupera y se sigue o se deshace, y el disco tiene que quedar como debe. También se cortan el deshacer y la propia recuperación |
+| De errores | Cada llamada al disco falla una vez; nada se pierde y deshacer deja el disco como estaba |
 | De reparación | Mover, reparar, comprobar que cada referencia resuelve y deshacer |
 | De interfaz | Recorridos completos con el teclado |
 

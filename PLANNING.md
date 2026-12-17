@@ -47,12 +47,15 @@ No se empieza una fase sin cumplir la salida de la anterior.
 
 ## Fase 2. Motor
 
-- Esqueleto del proyecto, con formato, análisis y pruebas automáticas en GitHub desde el primer día.
-- Generador de discos de prueba con casos difíciles: rutas largas, enlaces, permisos, archivos en uso.
-- Escáner con detección de proyectos y zonas intocables (RF-16, RF-20).
-- Base de datos de decisiones (RF-06, RF-111).
-- Plan, diario, carpeta de revisión y deshacer (RF-70).
-- Modo simulación: calcula y enseña sin tocar nada.
+- [x] Esqueleto del proyecto, con formato, análisis y pruebas automáticas en GitHub desde el primer día.
+- [x] Generador de discos de prueba con casos difíciles: rutas largas, enlaces, permisos, archivos en uso.
+- [x] Escáner con detección de proyectos y zonas intocables (RF-16, RF-20).
+- [x] Base de datos de decisiones (RF-06, RF-111).
+- [x] Plan, diario, carpeta de revisión y deshacer (RF-70).
+- [x] Modo simulación: calcula y enseña sin tocar nada (`swipesort-cli simular <carpeta>`).
+- [x] Las pruebas cortan el proceso en cada paso y el disco siempre se recupera.
+- [ ] El usuario reconoce como correcto el resumen de una carpeta real. Sobre Descargas, las
+      cifras coinciden al número con un recuento hecho por otra vía.
 
 **Salida:** las pruebas cortan el proceso en cada paso y el disco siempre se recupera. La
 simulación sobre una carpeta real da un resumen que el usuario reconoce como correcto.
