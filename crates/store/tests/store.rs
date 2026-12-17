@@ -130,7 +130,7 @@ fn only_the_last_decision_about_something_counts() {
     assert!(store.decision(first).unwrap().is_some());
 
     store.withdraw_decision(last, at(2)).unwrap();
-    assert!(store.pending_decisions().unwrap().is_empty());
+    assert_eq!(store.pending_decisions().unwrap(), []);
 }
 
 #[test]
@@ -226,15 +226,14 @@ fn undoing_marks_both_operations_at_once() {
     let original = store.operations(batch).unwrap()[0].id;
     complete(&mut store, original);
     store.close_batch(batch, at(3)).unwrap();
-    assert!(store.open_batches().unwrap().is_empty());
+    assert_eq!(store.open_batches().unwrap(), []);
 
     let undo = NewOperation {
         undoes: Some(original),
         ..relocation("b", "a")
     };
-    store.extend_batch(batch, &[undo], at(4)).unwrap();
+    let undo = store.extend_batch(batch, &[undo], at(4)).unwrap()[0].id;
     assert_eq!(store.open_batches().unwrap().len(), 1);
-    let undo = store.operations(batch).unwrap()[1].id;
     complete(&mut store, undo);
 
     assert_eq!(

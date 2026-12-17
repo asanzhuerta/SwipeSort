@@ -2,6 +2,8 @@ use std::path::{Component, Path, PathBuf};
 
 use thiserror::Error;
 
+use crate::path_key::PathKey;
+
 /// Serial number of a disk. Unlike its letter, it does not change when a USB
 /// drive is plugged into another port.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -58,6 +60,20 @@ impl RelativePath {
         self.0.parent().and_then(|parent| Self::new(parent).ok())
     }
 
+    /// Where this ends up when `from` moves to `to`, if it goes along with it.
+    pub fn carried(&self, from: &Self, to: &Self) -> Option<Self> {
+        let goes_along = self.key().is_in(&from.key());
+        goes_along.then(|| {
+            let rest = self.0.components().skip(from.0.components().count());
+            Self(to.0.components().chain(rest).collect())
+        })
+    }
+
+    /// The path as Windows compares it.
+    pub fn key(&self) -> PathKey {
+        PathKey::of(&self.0)
+    }
+
     /// The folders that hold it, from the closest to the furthest.
     pub fn ancestors(&self) -> impl Iterator<Item = Self> {
         std::iter::successors(self.parent(), Self::parent)
@@ -106,6 +122,16 @@ mod tests {
     fn it_survives_a_change_of_drive() {
         let path = RelativePath::between(Path::new("/media/e"), Path::new("/media/e/a/b")).unwrap();
         assert_eq!(path.under(Path::new("/media/f")), Path::new("/media/f/a/b"));
+    }
+
+    #[test]
+    fn what_is_inside_a_folder_goes_along_with_it() {
+        let path = |text| RelativePath::new(text).unwrap();
+        let carried = |place| path(place).carried(&path("Music/old"), &path("new"));
+        assert_eq!(carried("music/OLD/a/b.wav"), Some(path("new/a/b.wav")));
+        assert_eq!(carried("Music/old"), Some(path("new")));
+        assert_eq!(carried("Music/older"), None);
+        assert_eq!(carried("Music"), None);
     }
 
     #[test]

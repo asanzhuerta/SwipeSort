@@ -51,19 +51,24 @@ pub fn canonical(path: &Path) -> Result<PathBuf, ScanError> {
 
 /// Looks at folders with several threads.
 #[derive(Debug)]
-pub struct Scanner<'a> {
-    zones: &'a ProtectedZones,
+pub struct Scanner {
+    zones: ProtectedZones,
     threads: ThreadPool,
 }
 
-impl<'a> Scanner<'a> {
+impl Scanner {
     /// A scanner that does not enter the protected folders.
-    pub fn new(zones: &'a ProtectedZones) -> Result<Self, ScanError> {
+    pub fn new(zones: ProtectedZones) -> Result<Self, ScanError> {
         let threads = ThreadPoolBuilder::new()
             .stack_size(STACK_BYTES)
             .thread_name(|number| format!("scan-{number}"))
             .build()?;
         Ok(Self { zones, threads })
+    }
+
+    /// The folders it does not enter.
+    pub fn zones(&self) -> &ProtectedZones {
+        &self.zones
     }
 
     /// The entries of `folder`, each one with the total of what it holds.
@@ -92,7 +97,7 @@ impl<'a> Scanner<'a> {
 
     /// A single entry, seen the same way as [`Scanner::scan`] sees it.
     pub fn inspect(&self, path: &Path) -> Result<Item, ScanError> {
-        self.threads.install(|| inspect(path, self.zones))
+        self.threads.install(|| inspect(path, &self.zones))
     }
 }
 

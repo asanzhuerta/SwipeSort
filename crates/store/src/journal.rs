@@ -3,7 +3,7 @@ use rusqlite::{
 };
 use swipesort_domain::{
     Action, BatchId, Blocked, DecisionId, EntryKind, Operation, OperationId, OperationState,
-    Purpose, RelativePath, Stamp, Timestamp, VolumeId,
+    Purpose, Stamp, Timestamp, VolumeId,
 };
 
 use crate::sql::{Moment, Named, SqlPath, StoredPath};
@@ -55,13 +55,13 @@ impl Store {
     }
 
     /// Adds operations to a batch, or none of them, and opens it again if it was
-    /// closed.
+    /// closed. Returns them as they are in the journal.
     pub fn extend_batch(
         &mut self,
         batch: BatchId,
         operations: &[NewOperation],
         at: Timestamp,
-    ) -> Result<(), StoreError> {
+    ) -> Result<Vec<Operation>, StoreError> {
         let transaction = self.writing()?;
         let found = transaction.execute(
             "UPDATE batches SET closed_at = NULL WHERE id = ?1",
@@ -70,11 +70,12 @@ impl Store {
         if found == 0 {
             return Err(StoreError::UnknownBatch(batch));
         }
-        for operation in operations {
-            insert(&transaction, batch, operation, at)?;
-        }
+        let ids = operations
+            .iter()
+            .map(|operation| insert(&transaction, batch, operation, at))
+            .collect::<Result<Vec<_>, _>>()?;
         transaction.commit()?;
-        Ok(())
+        ids.into_iter().map(|id| self.operation(id)).collect()
     }
 
     /// Notes that there is nothing left to do or to check in a batch.
@@ -108,6 +109,15 @@ impl Store {
         self.select_operations("batch = ?1", [batch.0])
     }
 
+    /// The operations of a batch that are in a state, in order.
+    pub fn operations_in(
+        &self,
+        batch: BatchId,
+        state: OperationState,
+    ) -> Result<Vec<Operation>, StoreError> {
+        self.select_operations("batch = ?1 AND state = ?2", (batch.0, state.as_str()))
+    }
+
     /// An operation by its number.
     pub fn operation(&self, id: OperationId) -> Result<Operation, StoreError> {
         self.select_operations("id = ?1", [id.0])?
@@ -130,19 +140,12 @@ impl Store {
         )
     }
 
-    /// The operation that created a folder, if SwipeSort created it and has not
-    /// removed it.
-    pub fn creation_of(
-        &self,
-        volume: VolumeId,
-        folder: &RelativePath,
-    ) -> Result<Option<Operation>, StoreError> {
-        Ok(self
-            .select_operations(
-                "volume = ?1 AND target = ?2 AND action = 'create_folder' AND state = 'verified'",
-                (volume.0, SqlPath(folder)),
-            )?
-            .pop())
+    /// The folders of a disk that SwipeSort created and has not removed.
+    pub fn created_folders(&self, volume: VolumeId) -> Result<Vec<Operation>, StoreError> {
+        self.select_operations(
+            "volume = ?1 AND action = 'create_folder' AND state = 'verified'",
+            [volume.0],
+        )
     }
 
     /// Moves an operation one step forward in the journal.
@@ -213,7 +216,7 @@ fn insert(
     batch: BatchId,
     operation: &NewOperation,
     at: Timestamp,
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<OperationId> {
     let (action, target, relocation) = match &operation.action {
         Action::CreateFolder { folder } => ("create_folder", folder, None),
         Action::RemoveFolder { folder } => ("remove_folder", folder, None),
@@ -248,7 +251,7 @@ fn insert(
             ":at": Moment(at),
         },
     )?;
-    Ok(())
+    Ok(OperationId(connection.last_insert_rowid()))
 }
 
 fn step(

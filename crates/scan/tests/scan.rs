@@ -13,7 +13,7 @@ use swipesort_fixtures::{Sandbox, add_difficult_cases, deny_reading};
 use swipesort_scan::{ScanError, Scanner, canonical};
 
 fn scan_with(disk: &Sandbox, zones: &ProtectedZones) -> BTreeMap<String, Item> {
-    Scanner::new(zones)
+    Scanner::new(zones.clone())
         .unwrap()
         .scan(disk.root())
         .unwrap()
@@ -86,7 +86,7 @@ fn nothing_difficult_is_left_out() {
     let disk = Sandbox::new();
     let cases = add_difficult_cases(&disk);
 
-    let items = Scanner::new(&ProtectedZones::default())
+    let items = Scanner::new(ProtectedZones::default())
         .unwrap()
         .scan(disk.root())
         .unwrap();
@@ -134,7 +134,7 @@ fn protected_folders_are_not_entered() {
     assert_eq!(contents.protected, Some(ZoneReason::ProgramData));
     assert_eq!(contents.bytes, 1);
 
-    let error = Scanner::new(&zones)
+    let error = Scanner::new(zones.clone())
         .unwrap()
         .scan(&disk.path("profile/AppData"))
         .unwrap_err();
@@ -146,7 +146,7 @@ fn looking_at_one_entry_gives_the_same_as_looking_at_all() {
     let disk = Sandbox::new();
     add_difficult_cases(&disk);
     let zones = ProtectedZones::default();
-    let scanner = Scanner::new(&zones).unwrap();
+    let scanner = Scanner::new(zones.clone()).unwrap();
     for item in scanner.scan(disk.root()).unwrap() {
         assert_eq!(scanner.inspect(&item.path).unwrap(), item);
     }

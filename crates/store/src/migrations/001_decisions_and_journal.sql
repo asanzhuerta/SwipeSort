@@ -64,6 +64,6 @@ CREATE TABLE operations (
     CHECK ((action IN ('create_folder', 'remove_folder')) = (source IS NULL))
 ) STRICT;
 
-CREATE INDEX operations_by_batch ON operations (batch);
+CREATE INDEX operations_by_batch ON operations (batch, state);
 CREATE INDEX operations_by_decision ON operations (decision);
-CREATE INDEX operations_by_target ON operations (volume, target);
+CREATE INDEX operations_by_action ON operations (volume, action, state);
