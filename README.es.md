@@ -54,8 +54,10 @@
 
 ## Prueba la maqueta
 
-Descarga el repositorio y abre [`docs/maqueta/index.html`](docs/maqueta/index.html) en el
-navegador. Funciona con las flechas, el ratón o el dedo, y no toca ningún archivo.
+**[Ábrela en el navegador](https://asanzhuerta.netlify.app/projects/swipesort/maqueta.html?lang=es)**.
+Funciona con las flechas, el ratón o el dedo, y no toca ningún archivo. Su código está en
+[`docs/maqueta`](docs/maqueta/index.html), y las opiniones son bienvenidas como
+[issues](https://github.com/asanzhuerta/SwipeSort/issues).
 
 ## Hacia dónde va
 

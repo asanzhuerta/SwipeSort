@@ -54,8 +54,10 @@
 
 ## Try the mock-up
 
-Download the repository and open [`docs/maqueta/index.html`](docs/maqueta/index.html) in a
-browser. It works with the arrow keys, the mouse or a finger, and it touches no files.
+**[Open it in your browser](https://asanzhuerta.netlify.app/projects/swipesort/maqueta.html?lang=en)**.
+It works with the arrow keys, the mouse or a finger, and it touches no files. Its source is in
+[`docs/maqueta`](docs/maqueta/index.html), and opinions are welcome as
+[issues](https://github.com/asanzhuerta/SwipeSort/issues).
 
 ## Where it is going
 
