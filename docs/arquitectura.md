@@ -13,7 +13,7 @@ enseña cartas, y Tauri 2 uniendo las dos en un único ejecutable de Windows.
 └───────────────▲─────────────────────────────────────────────────────────┬──────────────-┘
         eventos │                                                         │ órdenes
 ┌───────────────┴──────────────── desktop (Tauri 2) ──────────────────────▼───────────────┐
-│  traduce órdenes a casos de uso · sin lógica propia                                     │
+│  traduce órdenes a los casos de uso de swipesort-app · sin lógica propia                │
 └───────────────┬──────────────┬──────────────┬──────────────┬──────────────┬─────────────┘
                 ▼              ▼              ▼              ▼              ▼
               scan           preview         risk           ops           store
@@ -40,9 +40,10 @@ toda la lógica de decisión se prueba en milisegundos y sin tocar un disco.
 | `swipesort-ops` | Plan, diario, ejecución, verificación, revisión y deshacer. Es el único que cambia el disco | Elegir qué mover |
 | `swipesort-risk` | Detectores y reparadores de referencias | Mover archivos |
 | `swipesort-preview` | Metadatos, miniaturas, texto y radiografía | Ejecutar contenido |
+| `swipesort-app` | Casos de uso de la ventana: sesión, baraja, lote, revisión, historial y ajustes | Saber de Tauri |
 | `swipesort-cli` | Simulación por consola: lee una carpeta y cuenta lo que se podría hacer | Cambiar nada |
 | `swipesort-fixtures` | Discos de prueba inventados, con los casos difíciles | Usarse fuera de las pruebas |
-| `desktop` | Ventana, órdenes y eventos de Tauri | Lógica |
+| `desktop` | Ventana, órdenes y eventos de Tauri, e interfaz en Svelte | Lógica |
 
 ```
 SwipeSort/
@@ -140,10 +141,18 @@ El archivo exportado contiene palabras de nombres reales. Es **personal** y nunc
 ## Interfaz
 
 - Svelte 5 y TypeScript estricto, compilados a archivos estáticos. Sin servidor.
-- Los tipos de órdenes y eventos se generan desde Rust, para que no puedan desincronizarse.
-- Las cinco cartas siguientes se preparan por adelantado: la animación nunca espera al disco.
-- Los archivos llegan a la ventana por un protocolo propio que solo sirve las cartas activas,
-  identificadas por número. La interfaz no puede pedir una ruta cualquiera.
+- Los tipos de órdenes y eventos se generan desde Rust con `ts-rs`, para que no puedan
+  desincronizarse. La CI falla si los de `desktop/src/lib/bindings` no son los generados.
+- Hay tres cartas en la mesa. La de arriba sale volando en cuanto se decide, y la respuesta del
+  motor llega después: la animación nunca espera al disco. Las peticiones van de una en una.
+- Los archivos llegan a la ventana por el protocolo `swipesort`, que solo sirve las cartas
+  activas, identificadas por número, y admite rangos para el audio y el vídeo. Los PDF llegan
+  como bytes y los dibuja pdf.js, sin ejecutar nada del archivo. La interfaz nunca envía rutas:
+  los diálogos de carpetas y el Explorador se abren desde Rust.
+- Cuando el escáner encuentra cartas nuevas, avisa con el evento `deck-news`, como mucho una vez
+  cada 150 ms.
+- Los textos están en `desktop/src/lib/i18n`: el inglés define la forma y el español la cumple,
+  así que falta una traducción y no compila.
 
 ## Seguridad
 
@@ -186,6 +195,10 @@ letras de unidad ni accesos directos, y el sistema exige permiso para ver los ar
 
 ## Distribución
 
-GitHub Actions compila, prueba y adjunta a cada versión un `.exe` portable con su suma
-SHA-256. Windows 11 ya incluye WebView2, así que no hay que instalar nada. Sin firma digital,
-Windows mostrará un aviso la primera vez; el README explica cómo comprobar la descarga.
+Al subir una etiqueta como `v0.1.0`, GitHub Actions compila el `.exe` portable y deja un
+borrador de versión con él y su suma SHA-256 ([`release.yml`](../.github/workflows/release.yml)).
+Nada es público hasta que una persona revisa el borrador y lo publica.
+
+Windows 11 ya incluye WebView2, así que no hay que instalar nada. Sin firma digital, Windows
+mostrará un aviso la primera vez; con la versión 0.1, el README explicará cómo comprobar la
+descarga con su suma SHA-256.

@@ -42,6 +42,27 @@ cargo test --workspace
 
 ## Tauri and Svelte
 
+The window needs Node 24 and pnpm 10 besides Rust. From `desktop/`:
+
+```bash
+pnpm install
+pnpm tauri dev                 # the app, reloading as you edit
+pnpm tauri build --no-bundle   # the portable program, in target/release
+```
+
+`SWIPESORT_DATA` points the app to another data folder, so that a test never touches your own
+decisions. Try the window on invented folders, never on real ones.
+
+Required to merge, also from `desktop/`:
+
+```bash
+pnpm lint
+pnpm check
+pnpm test
+```
+
+The Rust tests write the TypeScript types of `src/lib/bindings`; commit them with the change.
+
 - Commands are thin: deserialise, call one use case, map the error. No logic in `src-tauri`.
 - The UI refers to items by id and never sends a raw path to the engine.
 - Capabilities grant the minimum. No shell access and no broad file-system scope.
