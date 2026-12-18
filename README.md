@@ -20,8 +20,8 @@
 </p>
 
 > [!NOTE]
-> SwipeSort is being built: the first version works, and is being tried before it is published.
-> There is nothing to download yet, and the pictures show a mock-up with invented files.
+> Version 0.1 is out: it sorts a folder card by card and only moves what carries no risk.
+> Repairing links comes later, and the pictures show a mock-up with invented files.
 
 ## What it will do
 
@@ -51,6 +51,19 @@
     </td>
   </tr>
 </table>
+
+## Download
+
+Get the portable `.exe` from the [latest release](https://github.com/asanzhuerta/SwipeSort/releases/latest).
+It needs no installation on Windows 11 and keeps its data in a `datos` folder next to it.
+
+It is not digitally signed yet, so Windows may warn the first time you open it: under **More
+info** there is **Run anyway**. To check the download, compare its hash with the `.sha256` file
+of the release:
+
+```powershell
+Get-FileHash .\SwipeSort-*-portable.exe -Algorithm SHA256
+```
 
 ## Try the mock-up
 

@@ -20,8 +20,8 @@
 </p>
 
 > [!NOTE]
-> SwipeSort está en construcción: la primera versión ya funciona y se está probando antes de
-> publicarla. Todavía no hay nada que descargar, y las imágenes son de una maqueta con archivos
+> Ya está la versión 0.1: ordena una carpeta carta a carta y solo mueve lo que no tiene ningún
+> riesgo. Reparar vínculos llegará después, y las imágenes son de una maqueta con archivos
 > inventados.
 
 ## Qué hará
@@ -52,6 +52,19 @@
     </td>
   </tr>
 </table>
+
+## Descarga
+
+Descarga el `.exe` portable de la [última versión](https://github.com/asanzhuerta/SwipeSort/releases/latest).
+No se instala en Windows 11 y guarda sus datos en una carpeta `datos` a su lado.
+
+Todavía no tiene firma digital, así que Windows puede avisar la primera vez que lo abras: en
+**Más información** está **Ejecutar de todas formas**. Para comprobar la descarga, compara su
+suma con el archivo `.sha256` de la versión:
+
+```powershell
+Get-FileHash .\SwipeSort-*-portable.exe -Algorithm SHA256
+```
 
 ## Prueba la maqueta
 
