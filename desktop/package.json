@@ -19,7 +19,8 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@tauri-apps/api": "^2.13.0"
+    "@tauri-apps/api": "^2.13.0",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
