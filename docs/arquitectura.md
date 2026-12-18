@@ -200,5 +200,5 @@ borrador de versión con él y su suma SHA-256 ([`release.yml`](../.github/workf
 Nada es público hasta que una persona revisa el borrador y lo publica.
 
 Windows 11 ya incluye WebView2, así que no hay que instalar nada. Sin firma digital, Windows
-mostrará un aviso la primera vez; con la versión 0.1, el README explicará cómo comprobar la
-descarga con su suma SHA-256.
+mostrará un aviso la primera vez; el README explica cómo comprobar la descarga con su suma
+SHA-256.

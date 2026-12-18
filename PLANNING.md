@@ -72,7 +72,7 @@ simulación sobre una carpeta real da un resumen que el usuario reconoce como co
 - [x] **Solo se mueve lo que no tiene ningún riesgo.** El resto se muestra bloqueado y con su motivo.
 - [x] Español e inglés (RF-100) y ajustes (RF-110).
 - [x] Recorrido completo en carpetas inventadas: decidir, corregir el lote, aplicarlo y deshacerlo.
-- [ ] `.exe` portable publicado como versión 0.1.
+- [x] `.exe` portable publicado como versión 0.1.
 
 **Salida:** una sesión real en Descargas, aplicada y deshecha entera, en los dos PCs.
 
