@@ -1,0 +1,43 @@
+name: Release
+
+# A tag such as v0.1.0 builds the portable program and leaves a draft release
+# with it and its SHA-256. Nothing is public until a person reads the draft and
+# publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup update stable --no-self-update
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: desktop/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: desktop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: desktop
+      - run: pnpm tauri build --no-bundle
+        working-directory: desktop
+      - name: Leave a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $program = "SwipeSort-$env:TAG-portable.exe"
+          Copy-Item target/release/swipesort.exe $program
+          $hash = (Get-FileHash $program -Algorithm SHA256).Hash.ToLower()
+          "$hash  $program" | Out-File -Encoding ascii "$program.sha256"
+          gh release create $env:TAG $program "$program.sha256" --draft --verify-tag --title "SwipeSort $env:TAG" --generate-notes
