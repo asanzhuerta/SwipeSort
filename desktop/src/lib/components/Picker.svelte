@@ -1,17 +1,27 @@
 <script lang="ts">
-  // Where a card goes when the proposal is not the right one: the theme
-  // folders on 1–9, or a search in the folder of destinations.
+  // Where a card goes when the proposal is not sure or not the right one: the
+  // proposal first, the theme folders on 1–9, or a search in the folder of
+  // destinations. A file can get another name there too.
   import { onMount } from "svelte";
   import { api } from "../api";
+  import type { CardView } from "../bindings/CardView";
   import type { DestinationView } from "../bindings/DestinationView";
+  import type { SuggestionView } from "../bindings/SuggestionView";
+  import { proposalOf } from "../cardText";
   import { i18n } from "../i18n/index.svelte";
   import { complain } from "../ui.svelte";
   import Icon from "./Icon.svelte";
 
   let {
+    card,
     onpick,
     onclose,
-  }: { onpick: (folder: string) => void; onclose: () => void } = $props();
+  }: {
+    card: CardView;
+    /** `folder` null is the proposal; `name` null keeps the name. */
+    onpick: (folder: string | null, name: string | null) => void;
+    onclose: () => void;
+  } = $props();
 
   const t = $derived(i18n.t);
   const WAIT_MILLIS = 150;
@@ -19,10 +29,17 @@
   let dialog: HTMLDialogElement | undefined = $state();
   let words = $state("");
   let found = $state<DestinationView[]>([]);
+  let name = $state("");
+  /** A group holds many files: they keep their names. */
+  const named = $derived(card.kind !== "group");
+  const proposal: SuggestionView | null = $derived(
+    words === "" ? card.suggestion : null,
+  );
   let asked = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
+    name = card.name;
     dialog?.showModal();
     search();
     return () => clearTimeout(timer);
@@ -39,12 +56,22 @@
     }, WAIT_MILLIS);
   }
 
+  function pick(folder: string | null) {
+    const written = name.trim();
+    onpick(folder, named && written !== card.name ? written : null);
+  }
+
+  /** Enter picks the first folder of the list. */
+  function first(event: KeyboardEvent) {
+    if (event.key !== "Enter") return false;
+    event.preventDefault();
+    if (proposal) pick(null);
+    else if (found[0]) pick(found[0].folder);
+    return true;
+  }
+
   function key(event: KeyboardEvent) {
-    if (event.key === "Enter" && found[0]) {
-      event.preventDefault();
-      onpick(found[0].folder);
-      return;
-    }
+    if (first(event)) return;
     // Digits pick a favourite while nothing has been written.
     const favourite =
       words === ""
@@ -52,7 +79,7 @@
         : undefined;
     if (favourite) {
       event.preventDefault();
-      onpick(favourite.folder);
+      pick(favourite.folder);
     }
   }
 </script>
@@ -72,13 +99,24 @@
     />
   </label>
   <p class="muted small">{t.picker.help}</p>
-  {#if found.length === 0}
+  {#if found.length === 0 && !proposal}
     <p class="muted">{t.picker.none}</p>
   {:else}
     <ul>
+      {#if proposal}
+        <li>
+          <button type="button" onclick={() => pick(null)}>
+            <Icon name="move" size={16} />
+            <span>
+              {proposal.folder}
+              <small>· {t.picker.proposal}: {proposalOf(card, t)}</small>
+            </span>
+          </button>
+        </li>
+      {/if}
       {#each found as folder (folder.full)}
         <li>
-          <button type="button" onclick={() => onpick(folder.folder)}>
+          <button type="button" onclick={() => pick(folder.folder)}>
             {#if folder.key !== null}<kbd>{folder.key}</kbd>{/if}
             <span>
               {folder.folder}
@@ -88,6 +126,18 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if named}
+    <label class="name">
+      <span>{t.picker.name}</span>
+      <input
+        type="text"
+        bind:value={name}
+        onkeydown={first}
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
   {/if}
   <div class="go">
     <button type="button" class="ghost" onclick={() => dialog?.close()}>
@@ -169,5 +219,22 @@
 
   small {
     color: var(--mut);
+  }
+
+  .name {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--mut);
+  }
+
+  .name input {
+    border: 1px solid var(--line2);
+    border-radius: 10px;
+    padding: 9px 12px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.3 var(--mono);
   }
 </style>

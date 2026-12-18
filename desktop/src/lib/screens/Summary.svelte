@@ -9,6 +9,7 @@
   import Icon from "../components/Icon.svelte";
   import { formatBytes } from "../format";
   import { i18n } from "../i18n/index.svelte";
+  import { renamedTo } from "../names";
   import { shell } from "../shell.svelte";
   import { asking, complain, why } from "../ui.svelte";
 
@@ -92,9 +93,14 @@
             <div class="what">
               <b>{row.name}</b>
               <span class="path">{row.folder}</span>
-              {#if row.destination}<span class="path">
-                  → {row.destination}
-                </span>{/if}
+              {#if row.destination}
+                {@const newName = renamedTo(row.folder, row.destination)}
+                <span class="path">
+                  {newName
+                    ? `${t.summary.renamed}: «${newName}»`
+                    : `→ ${row.destination}`}
+                </span>
+              {/if}
               {#each row.cautions as caution, index (index)}
                 <span class="care">
                   <Icon name="warn" size={14} />{t.caution(caution)}

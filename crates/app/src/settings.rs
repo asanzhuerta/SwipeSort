@@ -66,6 +66,7 @@ pub struct Keys {
     pub explorer: String,
     pub enter: String,
     pub play: String,
+    pub rename: String,
 }
 
 /// Where each kind of thing goes, counting from `destination_root`.
@@ -123,6 +124,7 @@ impl Default for Keys {
             explorer: key("e"),
             enter: key("Enter"),
             play: key(" "),
+            rename: key("r"),
         }
     }
 }
@@ -146,7 +148,7 @@ impl Default for Themes {
 const BATCH_SIZES: std::ops::RangeInclusive<u32> = 10..=1000;
 
 impl Keys {
-    fn pairs(&self) -> [(&'static str, &String); 11] {
+    fn pairs(&self) -> [(&'static str, &String); 12] {
         [
             ("keep", &self.keep),
             ("out", &self.out),
@@ -159,6 +161,7 @@ impl Keys {
             ("explorer", &self.explorer),
             ("enter", &self.enter),
             ("play", &self.play),
+            ("rename", &self.rename),
         ]
     }
 
@@ -175,6 +178,7 @@ impl Keys {
             "explorer" => &mut self.explorer,
             "enter" => &mut self.enter,
             "play" => &mut self.play,
+            "rename" => &mut self.rename,
             _ => return None,
         })
     }

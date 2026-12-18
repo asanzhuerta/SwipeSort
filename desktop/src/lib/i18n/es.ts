@@ -9,7 +9,7 @@ import type { Lock } from "../bindings/Lock";
 import type { Reason } from "../bindings/Reason";
 import type { Status } from "../bindings/Status";
 import type { ZoneName } from "../bindings/ZoneName";
-import { formatBytes, formatCount } from "../format";
+import { elapsed, formatBytes, formatCount, formatDate } from "../format";
 import type { ParsedProblem, PlainProblem } from "../problems";
 import type { Words } from "./en";
 
@@ -18,7 +18,27 @@ const size = (bytes: number) => formatBytes(bytes, LOCALE);
 const count = (number: number) => formatCount(number, LOCALE);
 const plural = (number: number, one: string, many: string) =>
   `${count(number)} ${number === 1 ? one : many}`;
-const days = (number: number) => plural(number, "día", "días");
+
+/** «hoy», «hace 3 días», «hace 1 año y 2 meses». */
+const ago = (from: number, now: number): string => {
+  const { years, months, days } = elapsed(from, now);
+  if (days === 0) return "hoy";
+  if (days === 1) return "ayer";
+  if (days < 14) return `hace ${count(days)} días`;
+  if (years === 0 && months === 0)
+    return `hace ${plural(Math.floor(days / 7), "semana", "semanas")}`;
+  if (years === 0) return `hace ${plural(months, "mes", "meses")}`;
+  const yearText = plural(years, "año", "años");
+  return months === 0
+    ? `hace ${yearText}`
+    : `hace ${yearText} y ${plural(months, "mes", "meses")}`;
+};
+
+/** «hoy», o «el 3 de marzo de 2024 (hace 9 meses)». */
+const on = (at: number, now: number): string => {
+  const near = elapsed(at, now).days < 2;
+  return near ? ago(at, now) : `el ${formatDate(at, LOCALE)} (${ago(at, now)})`;
+};
 
 const zones: Record<ZoneName, string> = {
   windows: "Windows",
@@ -63,6 +83,20 @@ const categories: Record<Category, string> = {
   code: "Código",
   tab: "Tablaturas",
   other: "Otros",
+};
+
+/** Lo que es un archivo, para contarlos: «7 audios más». */
+const many: Record<Category, string> = {
+  image: "imágenes",
+  video: "vídeos",
+  audio: "audios",
+  document: "documentos",
+  text: "textos",
+  archive: "comprimidos",
+  installer: "instaladores",
+  code: "archivos de código",
+  tab: "tablaturas",
+  other: "archivos",
 };
 
 const category: Record<Category, string> = {
@@ -202,6 +236,7 @@ export const es: Words = {
     explorer: "Ver en el Explorador",
     enter: "Entrar",
     play: "Reproducir",
+    rename: "Renombrar",
     goalReached: "Meta cumplida. Sigue, o termina la sesión.",
     nothingToUndo:
       "No hay nada que deshacer en esta sesión. Las decisiones anteriores están en el historial.",
@@ -217,6 +252,14 @@ export const es: Words = {
     renameGo: "Moverlo con ese nombre",
     renameAny:
       "En esa carpeta hay otro archivo distinto con este nombre. Este llevará un número detrás.",
+    newNameTitle: "Un nombre nuevo",
+    newNameLabel: "Nombre",
+    newNameText:
+      "Se queda en su carpeta. El nombre cambia al aplicar el lote, y se puede deshacer.",
+    newNameGo: "Renombrar",
+    renameGroup: "Un grupo no se puede renombrar entero.",
+    cannotPlay: (open: string) =>
+      `Este formato no se puede reproducir aquí: «${open}» lo reproduce con su programa.`,
     keyNames: {
       ArrowRight: "→",
       ArrowLeft: "←",
@@ -248,28 +291,28 @@ export const es: Words = {
     files: (files: number) => plural(files, "archivo", "archivos"),
     in: (folder: string) => `en ${folder}`,
     top: "en la carpeta principal",
+    modified: (date: string) => `modificado el ${date}`,
+    changed: (date: string) => `último cambio el ${date}`,
   },
 
-  hint: (hint: Hint): string => {
+  hint: (hint: Hint, now: number = Date.now()): string => {
     switch (hint.kind) {
       case "downloaded":
-        return hint.from
-          ? `Descargado de ${hint.from}`
-          : "Descargado de internet";
+        return `Descargado de ${hint.from ?? "internet"} ${on(hint.at, now)}`;
+      case "arrived":
+        return `Está en este PC desde ${on(hint.at, now)}`;
       case "extractedNextTo":
         return `Al lado hay una carpeta llamada «${hint.folder}»: parece ya descomprimido`;
       case "oldInstaller":
-        return `Un instalador que no ha cambiado en ${days(hint.days)}`;
+        return `Un instalador que no cambia desde ${ago(hint.since, now)}`;
       case "untouched":
-        return `No se toca desde hace ${days(hint.days)}`;
+        return `Sin cambios desde ${ago(hint.since, now)}`;
       case "recent":
-        return hint.days === 0
-          ? "Ha cambiado hoy"
-          : `Cambió hace ${days(hint.days)}`;
+        return `Editado ${ago(hint.since, now)}`;
       case "inUse":
         return "Está abierto ahora mismo en otro programa";
       case "neighbours":
-        return `Hay ${count(hint.count)} más del mismo tipo en esta carpeta`;
+        return `En esta carpeta hay ${count(hint.count)} ${many[hint.category]} más`;
       case "decisions":
         return `De ${count(hint.total)} como este, conservaste ${count(hint.kept)}, apartaste ${count(hint.out)}, moviste ${count(hint.moved)} y dejaste ${count(hint.later)} para luego`;
       case "projects":
@@ -367,6 +410,12 @@ export const es: Words = {
         return `El ajuste ${failure.setting ?? ""} no es válido.`;
       case "emptyBatch":
         return "El lote está vacío.";
+      case "invalidName":
+        return 'Windows no acepta ese nombre: no puede estar vacío, acabar en punto ni llevar \\ / : * ? " < > |.';
+      case "nameTaken":
+        return "En esa carpeta ya hay algo con ese nombre.";
+      case "sameName":
+        return "Es el mismo nombre. Cambiar solo mayúsculas y minúsculas aún no se puede.";
       case "store":
         return `Ha fallado la base de datos: ${failure.detail}`;
       default:
@@ -389,6 +438,7 @@ export const es: Words = {
       "Es demasiado grande para contarlo todo: esto es lo primero que se ha visto.",
     proposal: "Propuesta",
     sure: (confidence: string) => `Seguridad: ${confidence}`,
+    bytes: (bytes: number) => `${count(bytes)} bytes`,
   },
 
   picker: {
@@ -397,6 +447,8 @@ export const es: Words = {
     help: "1–9 para los favoritos, Intro para la primera.",
     created: "se creará",
     none: "Ninguna carpeta coincide.",
+    proposal: "Propuesta",
+    name: "Nombre allí",
   },
 
   summary: {
@@ -405,6 +457,7 @@ export const es: Words = {
     toReview: (bytes: number) => `A revisión: ${size(bytes)}`,
     toMove: (bytes: number) => `A mover: ${size(bytes)}`,
     change: "Cambiar",
+    renamed: "Nombre nuevo",
     withdraw: "Sacarla del lote",
     blocked: (reason: string) => `No se hará: ${reason}`,
     apply: (decisions: number) =>
@@ -529,6 +582,7 @@ export const es: Words = {
       explorer: "Ver en el Explorador",
       enter: "Entrar",
       play: "Reproducir",
+      rename: "Renombrar",
     },
     themes: "Carpetas de cada tema",
     themeNames: {

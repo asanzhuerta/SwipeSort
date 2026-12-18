@@ -15,6 +15,7 @@ use ts_rs::TS;
 use crate::category::Category;
 use crate::filters::changed_at;
 use crate::learning::Learning;
+use crate::view::millis;
 
 /// One fact about a card.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -25,6 +26,16 @@ pub enum Hint {
     Downloaded {
         /// The site, without the rest of the address.
         from: Option<String>,
+        /// When it arrived, in milliseconds since 1970.
+        #[ts(type = "number")]
+        at: i64,
+    },
+    /// It arrived on this disk long after its content last changed: it was
+    /// copied or extracted here.
+    Arrived {
+        /// When, in milliseconds since 1970.
+        #[ts(type = "number")]
+        at: i64,
     },
     /// An archive whose folder of the same name is next to it.
     ExtractedNextTo {
@@ -33,18 +44,21 @@ pub enum Hint {
     },
     /// An installer that has been there for a while.
     OldInstaller {
-        /// Days since it changed.
-        days: u32,
+        /// Its last change, in milliseconds since 1970.
+        #[ts(type = "number")]
+        since: i64,
     },
     /// Nothing in it has changed for a long time.
     Untouched {
-        /// Days since the last change.
-        days: u32,
+        /// Its last change, in milliseconds since 1970.
+        #[ts(type = "number")]
+        since: i64,
     },
-    /// It changed a moment ago.
+    /// It was edited a moment ago, after it arrived here.
     Recent {
-        /// Days since the last change.
-        days: u32,
+        /// Its last change, in milliseconds since 1970.
+        #[ts(type = "number")]
+        since: i64,
     },
     /// A program has it open now.
     InUse,
@@ -121,6 +135,9 @@ pub(crate) struct Surroundings<'a> {
 }
 
 const DAY_MICROS: i64 = 24 * 60 * 60 * 1_000_000;
+const HOUR_MICROS: i64 = 60 * 60 * 1_000_000;
+/// How much later than its last change a file must arrive to say so.
+const ARRIVED_LATER_DAYS: i64 = 2;
 const UNTOUCHED_DAYS: u32 = 365;
 const RECENT_DAYS: u32 = 7;
 const OLD_INSTALLER_DAYS: u32 = 30;
@@ -130,28 +147,36 @@ const BIG_FILES: u64 = 1000;
 /// The facts about one entry, the most useful first.
 pub(crate) fn hints(item: &Item, around: &Surroundings<'_>) -> Vec<Hint> {
     let mut hints = Vec::new();
-    let days = days_since(changed_at(item), around.now);
+    let changed = changed_at(item);
+    let days = days_since(changed, around.now);
     if item.kind == ItemKind::File {
-        if let Some(folder) = extracted_next_to(item, around.folders) {
-            hints.push(Hint::ExtractedNextTo { folder });
-        }
-        if let Some(days) = old_installer(item, around.now) {
-            hints.push(Hint::OldInstaller { days });
-        }
-        if let Some(download) = download_hint(&item.path) {
-            hints.push(download);
+        match download_hint(&item.path, millis(item.stamp.created)) {
+            Some(download) => hints.push(download),
+            None if arrived_later(item) => hints.push(Hint::Arrived {
+                at: millis(item.stamp.created),
+            }),
+            None => {}
         }
         if is_in_use(&item.path) {
             hints.push(Hint::InUse);
+        }
+        if let Some(folder) = extracted_next_to(item, around.folders) {
+            hints.push(Hint::ExtractedNextTo { folder });
+        }
+        if old_installer(item, around.now).is_some() {
+            hints.push(Hint::OldInstaller {
+                since: millis(item.stamp.modified),
+            });
         }
     }
     if item.kind == ItemKind::Link {
         hints.push(Hint::Link);
     }
+    let since = millis(changed);
     if days >= UNTOUCHED_DAYS {
-        hints.push(Hint::Untouched { days });
-    } else if days <= RECENT_DAYS {
-        hints.push(Hint::Recent { days });
+        hints.push(Hint::Untouched { since });
+    } else if days <= RECENT_DAYS && edited_after_arriving(item) {
+        hints.push(Hint::Recent { since });
     }
     if let Some(tally) = around.learning.tally(&item.path, item.kind)
         && tally.total() >= 3
@@ -220,6 +245,20 @@ pub(crate) fn is_easy(item: &Item, folders: &HashSet<String>, now: Timestamp) ->
         && (extracted_next_to(item, folders).is_some() || old_installer(item, now).is_some())
 }
 
+/// A file copied or extracted here keeps the date of its content, so it
+/// arrives long after that date.
+fn arrived_later(item: &Item) -> bool {
+    item.stamp.created.as_micros() - item.stamp.modified.as_micros()
+        > ARRIVED_LATER_DAYS * DAY_MICROS
+}
+
+/// A file changes when it arrives; only a change well after that is an edit.
+/// A folder changes whenever something in it does.
+fn edited_after_arriving(item: &Item) -> bool {
+    item.kind != ItemKind::File
+        || item.stamp.modified.as_micros() - item.stamp.created.as_micros() > HOUR_MICROS
+}
+
 fn days_since(at: Timestamp, now: Timestamp) -> u32 {
     let days = (now.as_micros() - at.as_micros()).max(0) / DAY_MICROS;
     u32::try_from(days).unwrap_or(u32::MAX)
@@ -249,7 +288,7 @@ fn old_installer(item: &Item, now: Timestamp) -> Option<u32> {
 
 /// That the file came from the internet, with the site Windows noted when it
 /// was downloaded, if it noted one.
-fn download_hint(path: &Path) -> Option<Hint> {
+fn download_hint(path: &Path, at: i64) -> Option<Hint> {
     let mut stream = OsString::from(path.as_os_str());
     stream.push(":Zone.Identifier");
     let mut text = String::new();
@@ -270,7 +309,7 @@ fn download_hint(path: &Path) -> Option<Hint> {
     let site = value("HostUrl=")
         .and_then(host_of)
         .or_else(|| value("ReferrerUrl=").and_then(host_of));
-    Some(Hint::Downloaded { from: site })
+    Some(Hint::Downloaded { from: site, at })
 }
 
 /// The name of the site in an address: `https://www.example.org/a?b` → `example.org`.
@@ -346,15 +385,55 @@ mod tests {
         );
     }
 
+    /// A file whose content last changed `changed` days ago and that arrived
+    /// here `arrived` days ago.
+    fn arrived(name: &str, changed: i64, arrived: i64) -> Item {
+        let mut item = file(name, 1, days_ago(changed));
+        item.stamp.created = Timestamp::from_micros(days_ago(arrived) * 1000);
+        item
+    }
+
     #[test]
     fn time_is_told_only_when_it_says_something() {
         let old = hints_for(&file("a.txt", 1, days_ago(400)), &[], &[]);
-        assert_eq!(old, [Hint::Untouched { days: 400 }]);
-        let new = hints_for(&file("a.txt", 1, days_ago(2)), &[], &[]);
-        assert_eq!(new, [Hint::Recent { days: 2 }]);
+        assert_eq!(
+            old,
+            [Hint::Untouched {
+                since: days_ago(400)
+            }]
+        );
         assert_eq!(hints_for(&file("a.txt", 1, days_ago(100)), &[], &[]), NONE);
         let installer = hints_for(&file("setup.msi", 1, days_ago(100)), &[], &[]);
-        assert_eq!(installer, [Hint::OldInstaller { days: 100 }]);
+        assert_eq!(
+            installer,
+            [Hint::OldInstaller {
+                since: days_ago(100)
+            }]
+        );
+    }
+
+    #[test]
+    fn a_recent_change_counts_only_if_it_came_after_arriving() {
+        // Downloaded two days ago: that is when it arrived, not an edit.
+        assert_eq!(hints_for(&file("a.txt", 1, days_ago(2)), &[], &[]), NONE);
+        let edited = hints_for(&arrived("a.txt", 2, 30), &[], &[]);
+        assert_eq!(edited, [Hint::Recent { since: days_ago(2) }]);
+    }
+
+    #[test]
+    fn a_file_copied_here_says_when_it_arrived() {
+        let copied = hints_for(&arrived("a.txt", 400, 3), &[], &[]);
+        assert_eq!(
+            copied,
+            [
+                Hint::Arrived { at: days_ago(3) },
+                Hint::Untouched {
+                    since: days_ago(400)
+                }
+            ]
+        );
+        // A day of difference is only how long it took to arrive.
+        assert_eq!(hints_for(&arrived("a.txt", 101, 100), &[], &[]), NONE);
     }
 
     #[test]
@@ -423,7 +502,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("a.zip");
         std::fs::write(&path, "x").unwrap();
-        assert_eq!(download_hint(&path), None);
+        assert_eq!(download_hint(&path, 5), None);
         let mut stream = OsString::from(path.as_os_str());
         stream.push(":Zone.Identifier");
         std::fs::write(
@@ -432,6 +511,9 @@ mod tests {
         )
         .unwrap();
         let from = Some("example.org".to_owned());
-        assert_eq!(download_hint(&path), Some(Hint::Downloaded { from }));
+        assert_eq!(
+            download_hint(&path, 5),
+            Some(Hint::Downloaded { from, at: 5 })
+        );
     }
 }

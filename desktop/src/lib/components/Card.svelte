@@ -1,12 +1,22 @@
 <script lang="ts">
   import type { CardView } from "../bindings/CardView";
-  import { kindOf, metaOf, titleOf } from "../cardText";
+  import { kindOf, metaOf, proposalOf, titleOf } from "../cardText";
   import { i18n } from "../i18n/index.svelte";
   import Icon from "./Icon.svelte";
   import Preview from "./Preview.svelte";
 
-  let { card, playing = false }: { card: CardView; playing?: boolean } =
-    $props();
+  let {
+    card,
+    place = "",
+    playing = false,
+    ontoggle,
+  }: {
+    card: CardView;
+    /** The name of the folder of the session, to say where the card is. */
+    place?: string;
+    playing?: boolean;
+    ontoggle?: (() => void) | undefined;
+  } = $props();
 
   const t = $derived(i18n.t);
   /** The card has room for a few hints; the information panel has them all. */
@@ -15,12 +25,12 @@
 
 <div class="pv">
   <span class="kind">{kindOf(card, t)}</span>
-  <Preview {card} {playing} />
+  <Preview {card} {playing} {ontoggle} />
 </div>
 <div class="txt">
   <div>
     <h2 class="name">{titleOf(card, t)}</h2>
-    <p class="meta">{metaOf(card, t)}</p>
+    <p class="meta">{metaOf(card, t, place)}</p>
   </div>
   {#if card.cautions.length > 0 || card.hints.length > 0}
     <ul class="why">
@@ -41,6 +51,7 @@
       <Icon name="move" />
       <span>
         {card.suggestion.folder}
+        <small>{proposalOf(card, t)}</small>
         {#if card.suggestion.rename}
           <small>{t.deck.willBeCalled(card.suggestion.rename)}</small>
         {/if}

@@ -13,6 +13,7 @@ mod filters;
 mod folder;
 mod hints;
 mod learning;
+mod naming;
 mod places;
 mod preview;
 mod records;

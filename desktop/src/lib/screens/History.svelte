@@ -7,6 +7,7 @@
   import Choice from "../components/Choice.svelte";
   import { formatMoment } from "../format";
   import { i18n } from "../i18n/index.svelte";
+  import { renamedTo } from "../names";
   import { asking, complain, toast, why } from "../ui.svelte";
 
   const t = $derived(i18n.t);
@@ -79,9 +80,14 @@
             <div>
               <b>{row.name}</b>
               <span class="path">{row.folder}</span>
-              {#if row.destination}<span class="path">
-                  {t.history.to(row.destination)}
-                </span>{/if}
+              {#if row.destination}
+                {@const newName = renamedTo(row.folder, row.destination)}
+                <span class="path">
+                  {newName
+                    ? `${t.summary.renamed}: «${newName}»`
+                    : t.history.to(row.destination)}
+                </span>
+              {/if}
               {#if row.reason}<span class="small care">
                   {why(row.reason)}
                 </span>{/if}

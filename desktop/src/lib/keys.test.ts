@@ -14,6 +14,7 @@ const keys: Keys = {
   explorer: "e",
   enter: "Enter",
   play: " ",
+  rename: "r",
 };
 
 describe("keys", () => {

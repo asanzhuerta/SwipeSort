@@ -1,29 +1,78 @@
 // Numbers, sizes and dates as people read them in each language.
 
-const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+const UNITS = ["KB", "MB", "GB", "TB"] as const;
+const SIGNIFICANT = 3;
 
-/** A size as the Explorer shows it: 1 KB is 1024 bytes. */
+/**
+ * A size as the Explorer shows it: 1 KB is 1024 bytes, with three significant
+ * digits that are cut, not rounded, so «10,9 MB» is never more than the file.
+ */
 export function formatBytes(bytes: number, locale: string): string {
-  let value = Math.max(0, bytes);
+  const whole = Math.max(0, Math.floor(bytes));
+  if (whole < 1024) return `${formatCount(whole, locale)} bytes`;
+  let value = whole / 1024;
   let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit += 1;
   }
-  const digits = unit > 0 && value < 10 ? 1 : 0;
+  const digits = Math.max(0, SIGNIFICANT - String(Math.floor(value)).length);
+  const scale = 10 ** digits;
+  const cut = Math.floor(value * scale) / scale;
   const number = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(value);
-  return `${number} ${UNITS[unit] ?? "B"}`;
+  }).format(cut);
+  return `${number} ${UNITS[unit]}`;
 }
 
 export function formatCount(count: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(count);
 }
 
+/** «0:07», «8:00» or «1:02:03», for what has been played of a song. */
+export function formatClock(seconds: number): string {
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = String(whole % 60).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}`
+    : `${minutes}:${rest}`;
+}
+
 /** «12 de agosto de 2023». */
 export function formatDate(millis: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(millis);
+}
+
+/** The calendar time from one moment to a later one. */
+export interface Elapsed {
+  years: number;
+  /** Months besides the years. */
+  months: number;
+  /** Calendar days: 0 is the same day, 1 is the day before. */
+  days: number;
+}
+
+const DAY_MILLIS = 24 * 60 * 60 * 1000;
+
+export function elapsed(from: number, to: number): Elapsed {
+  const start = new Date(from);
+  const end = new Date(to);
+  let months =
+    (end.getFullYear() - start.getFullYear()) * 12 +
+    end.getMonth() -
+    start.getMonth();
+  if (end.getDate() < start.getDate()) months -= 1;
+  months = Math.max(0, months);
+  const midnight = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.max(
+    0,
+    Math.round((midnight(end) - midnight(start)) / DAY_MILLIS),
+  );
+  return { years: Math.floor(months / 12), months: months % 12, days };
 }
 
 /** «12 ago 2023, 20:41». */

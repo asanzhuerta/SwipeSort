@@ -3,4 +3,4 @@
 /**
  * The keys of the deck.
  */
-export type Keys = { keep: string, out: string, move: string, later: string, choose: string, undo: string, info: string, open: string, explorer: string, enter: string, play: string, };
+export type Keys = { keep: string, out: string, move: string, later: string, choose: string, undo: string, info: string, open: string, explorer: string, enter: string, play: string, rename: string, };

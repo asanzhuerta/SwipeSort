@@ -11,6 +11,7 @@
   import Icon from "../components/Icon.svelte";
   import Info from "../components/Info.svelte";
   import Picker from "../components/Picker.svelte";
+  import Rename from "../components/Rename.svelte";
   import { kindOf, titleOf } from "../cardText";
   import { TABLE } from "../deck.svelte";
   import { i18n } from "../i18n/index.svelte";
@@ -52,6 +53,7 @@
   let shaking = $state<number | null>(null);
   let playing = $state<number | null>(null);
   let picking = $state<CardView | null>(null);
+  let naming = $state<CardView | null>(null);
   let showing = $state<CardView | null>(null);
   let filtering = $state<Filters | null>(null);
   let filterDialog: HTMLDialogElement | undefined = $state();
@@ -92,7 +94,9 @@
     const flight = ++flights;
     const landed = () =>
       (leaving = leaving.filter((one) => one.flight !== flight));
-    leaving = [...leaving, { flight, card, choice: verdict.kind }];
+    // A new name is a move to its own folder: it flies up too.
+    const choice = verdict.kind === "rename" ? "move" : verdict.kind;
+    leaving = [...leaving, { flight, card, choice }];
     setTimeout(landed, FLY_MILLIS);
     try {
       await deck.decide(card, verdict);
@@ -153,7 +157,8 @@
   async function move(card: CardView) {
     if (card.moveLock) return refuse(card, t.lock(card.moveLock));
     const suggestion = card.suggestion;
-    if (!suggestion) {
+    // A guess is shown first in the picker, not followed blindly.
+    if (!suggestion || suggestion.confidence === "low") {
       picking = card;
       return;
     }
@@ -168,6 +173,7 @@
     return send(card, {
       kind: "move",
       folder: null,
+      name: null,
       confirmed: suggestion.rename !== null,
     });
   }
@@ -177,10 +183,22 @@
     picking = card;
   }
 
-  function picked(folder: string) {
+  function picked(folder: string | null, name: string | null) {
     const card = picking;
     picking = null;
-    if (card) void send(card, { kind: "move", folder, confirmed: false });
+    if (card) void send(card, { kind: "move", folder, name, confirmed: false });
+  }
+
+  function rename(card: CardView) {
+    if (card.kind === "group") return refuse(card, t.deck.renameGroup);
+    if (card.moveLock) return refuse(card, t.lock(card.moveLock));
+    naming = card;
+  }
+
+  function renamed(name: string) {
+    const card = naming;
+    naming = null;
+    if (card) void send(card, { kind: "rename", name });
   }
 
   async function undo() {
@@ -223,6 +241,8 @@
       case "play":
         playing = playing === card.id ? null : card.id;
         return;
+      case "rename":
+        return rename(card);
     }
   }
 
@@ -334,7 +354,7 @@
   <div class="deck">
     {#each leaving as flying (flying.flight)}
       <article class="card gone {flying.choice}" aria-hidden="true">
-        <Card card={flying.card} />
+        <Card card={flying.card} place={progress?.folder ?? ""} />
       </article>
     {/each}
     {#each deck.cards.slice(0, TABLE) as card, index (card.id)}
@@ -350,7 +370,12 @@
         onpointercancel={() => (drag = null)}
         ondblclick={index === 0 ? () => step(card) : undefined}
       >
-        <Card {card} playing={playing === card.id} />
+        <Card
+          {card}
+          place={progress?.folder ?? ""}
+          playing={playing === card.id}
+          ontoggle={index === 0 ? () => void run("play") : undefined}
+        />
         {#if index === 0 && leaning}
           <div class="stamp {leaning}" style:opacity={lean}>
             <Icon name={ICONS[leaning]} />{t.choice[leaning]}
@@ -436,6 +461,11 @@
           {#if keys}<kbd>{keyName(keys.enter)}</kbd>{/if}{t.deck.enter}
         </button>
       {/if}
+      {#if card.kind !== "group"}
+        <button type="button" onclick={() => rename(card)}>
+          {#if keys}<kbd>{keyName(keys.rename)}</kbd>{/if}{t.deck.rename}
+        </button>
+      {/if}
       {#if card.preview === "audio" || card.preview === "video"}
         <button
           type="button"
@@ -481,7 +511,10 @@
 </footer>
 
 {#if picking}
-  <Picker onpick={picked} onclose={() => (picking = null)} />
+  <Picker card={picking} onpick={picked} onclose={() => (picking = null)} />
+{/if}
+{#if naming}
+  <Rename card={naming} onrename={renamed} onclose={() => (naming = null)} />
 {/if}
 {#if showing}
   <Info card={showing} onclose={() => (showing = null)} />

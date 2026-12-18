@@ -27,11 +27,12 @@ La columna **Fase** remite a [PLANNING.md](../PLANNING.md).
 |---|---|---|
 | → | **Se queda** | No se toca. No vuelve a salir salvo que el archivo cambie. |
 | ← | **Fuera** | Va a la carpeta de revisión. Nunca se borra en el momento. |
-| ↑ | **Mover** | Acepta el destino que propone la carta. |
+| ↑ | **Mover** | Acepta el destino que propone la carta. Si la propuesta es solo una idea, abre el selector con ella primero. |
 | ↓ | **Luego** | Vuelve a salir en la próxima sesión. |
-| `M` | Elegir destino | Selector con favoritos en `1`–`9` y búsqueda. |
+| `M` | Elegir destino | Selector con favoritos en `1`–`9`, búsqueda y, para un archivo, el nombre que tendrá allí. |
+| `R` | Renombrar | Otro nombre en la misma carpeta. Va al lote como un movimiento y se puede deshacer. |
 | `Intro` | Entrar | Abre el menú de una carpeta, un proyecto o un grupo. |
-| `Espacio` | Reproducir | Audio y vídeo. Las cartas salen siempre en silencio. |
+| `Espacio` | Reproducir | Audio y vídeo, también con el botón de la carta. Las cartas salen siempre en silencio. |
 | `I` | Más información | Despliega el contexto completo. |
 | `O` | Abrir | Con su programa habitual. |
 | `E` | Ver en el Explorador | |
@@ -51,6 +52,7 @@ Todas las teclas se pueden cambiar (RF-03) y cada acción tiene su botón en pan
 | RF-06 | Base de datos con cada decisión: fecha, hora, qué se decidió, origen, destino y resultado. | 2 |
 | RF-07 | Modo **repaso**: una sesión solo con cartas ya vistas, para cambiar de opinión. | 3 |
 | RF-08 | «Haz lo mismo con los parecidos»: enseña la lista, permite quitar elementos y vale para conservar, mover o dejar para luego. **No está disponible para borrar.** | 4 |
+| RF-09 | Renombrar a mano, en su carpeta o al moverlo. Windows debe aceptar el nombre y no puede estar ocupado. | 3 |
 
 ## 3. Qué sale en la baraja
 

@@ -9,7 +9,7 @@ import type { Lock } from "../bindings/Lock";
 import type { Reason } from "../bindings/Reason";
 import type { Status } from "../bindings/Status";
 import type { ZoneName } from "../bindings/ZoneName";
-import { formatBytes, formatCount } from "../format";
+import { elapsed, formatBytes, formatCount, formatDate } from "../format";
 import type { ParsedProblem, PlainProblem } from "../problems";
 
 const LOCALE: string = "en-GB";
@@ -17,7 +17,27 @@ const size = (bytes: number) => formatBytes(bytes, LOCALE);
 const count = (number: number) => formatCount(number, LOCALE);
 const plural = (number: number, one: string, many: string) =>
   `${count(number)} ${number === 1 ? one : many}`;
-const days = (number: number) => plural(number, "day", "days");
+
+/** «today», «3 days ago», «1 year and 2 months ago». */
+const ago = (from: number, now: number): string => {
+  const { years, months, days } = elapsed(from, now);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${count(days)} days ago`;
+  if (years === 0 && months === 0)
+    return `${plural(Math.floor(days / 7), "week", "weeks")} ago`;
+  if (years === 0) return `${plural(months, "month", "months")} ago`;
+  const yearText = plural(years, "year", "years");
+  return months === 0
+    ? `${yearText} ago`
+    : `${yearText} and ${plural(months, "month", "months")} ago`;
+};
+
+/** «today», or «on 3 March 2024 (9 months ago)». */
+const on = (at: number, now: number): string => {
+  const near = elapsed(at, now).days < 2;
+  return near ? ago(at, now) : `on ${formatDate(at, LOCALE)} (${ago(at, now)})`;
+};
 
 const zones: Record<ZoneName, string> = {
   windows: "Windows",
@@ -62,6 +82,20 @@ const categories: Record<Category, string> = {
   code: "Code",
   tab: "Tabs",
   other: "Other",
+};
+
+/** What a file is, to count them: «7 more audio files». */
+const many: Record<Category, string> = {
+  image: "images",
+  video: "videos",
+  audio: "audio files",
+  document: "documents",
+  text: "text files",
+  archive: "archives",
+  installer: "installers",
+  code: "code files",
+  tab: "tabs",
+  other: "files",
 };
 
 const category: Record<Category, string> = {
@@ -201,6 +235,7 @@ export const en = {
     explorer: "Show in Explorer",
     enter: "Step in",
     play: "Play",
+    rename: "Rename",
     goalReached: "Goal reached. Carry on, or end the session.",
     nothingToUndo:
       "Nothing to undo in this session. Older decisions are in the history.",
@@ -216,6 +251,14 @@ export const en = {
     renameGo: "Move it with that name",
     renameAny:
       "There is a different file with this name in that folder. This one will get a number after its name.",
+    newNameTitle: "A new name",
+    newNameLabel: "Name",
+    newNameText:
+      "It stays in its folder. The name changes when the batch is applied, and it can be undone.",
+    newNameGo: "Rename",
+    renameGroup: "A group cannot be renamed as a whole.",
+    cannotPlay: (open: string) =>
+      `This format cannot be played here: «${open}» plays it with its own program.`,
     keyNames: {
       ArrowRight: "→",
       ArrowLeft: "←",
@@ -247,28 +290,28 @@ export const en = {
     files: (files: number) => plural(files, "file", "files"),
     in: (folder: string) => `in ${folder}`,
     top: "at the top of the folder",
+    modified: (date: string) => `modified on ${date}`,
+    changed: (date: string) => `last change on ${date}`,
   },
 
-  hint: (hint: Hint): string => {
+  hint: (hint: Hint, now: number = Date.now()): string => {
     switch (hint.kind) {
       case "downloaded":
-        return hint.from
-          ? `Downloaded from ${hint.from}`
-          : "Downloaded from the internet";
+        return `Downloaded from ${hint.from ?? "the internet"} ${on(hint.at, now)}`;
+      case "arrived":
+        return `On this computer since ${on(hint.at, now).replace(/^on /, "")}`;
       case "extractedNextTo":
         return `There is a folder called «${hint.folder}» next to it: it looks extracted`;
       case "oldInstaller":
-        return `An installer that has not changed in ${days(hint.days)}`;
+        return `An installer that has not changed since ${ago(hint.since, now)}`;
       case "untouched":
-        return `Not touched in ${days(hint.days)}`;
+        return `Not changed since ${ago(hint.since, now)}`;
       case "recent":
-        return hint.days === 0
-          ? "Changed today"
-          : `Changed ${days(hint.days)} ago`;
+        return `Edited ${ago(hint.since, now)}`;
       case "inUse":
         return "Open in another program right now";
       case "neighbours":
-        return `${count(hint.count)} more of the same kind in this folder`;
+        return `${count(hint.count)} more ${many[hint.category]} in this folder`;
       case "decisions":
         return `Of ${count(hint.total)} like this, you kept ${count(hint.kept)}, set aside ${count(hint.out)}, moved ${count(hint.moved)} and left ${count(hint.later)} for later`;
       case "projects":
@@ -366,6 +409,12 @@ export const en = {
         return `The setting ${failure.setting ?? ""} is not valid.`;
       case "emptyBatch":
         return "The batch is empty.";
+      case "invalidName":
+        return 'Windows does not accept that name: it cannot be empty, end in a dot or hold \\ / : * ? " < > |.';
+      case "nameTaken":
+        return "Something in that folder already has that name.";
+      case "sameName":
+        return "That is its own name. Changing only capitals is not possible yet.";
       case "store":
         return `The database failed: ${failure.detail}`;
       default:
@@ -387,6 +436,7 @@ export const en = {
     partial: "It is too big to count everything: these are the first entries.",
     proposal: "Proposal",
     sure: (confidence: string) => `How sure: ${confidence}`,
+    bytes: (bytes: number) => `${count(bytes)} bytes`,
   },
 
   picker: {
@@ -395,6 +445,8 @@ export const en = {
     help: "1–9 for the favourites, Enter for the first one.",
     created: "will be created",
     none: "No folder matches.",
+    proposal: "Proposal",
+    name: "Name there",
   },
 
   summary: {
@@ -403,6 +455,7 @@ export const en = {
     toReview: (bytes: number) => `To review: ${size(bytes)}`,
     toMove: (bytes: number) => `To move: ${size(bytes)}`,
     change: "Change",
+    renamed: "New name",
     withdraw: "Take it out of the batch",
     blocked: (reason: string) => `It will not be done: ${reason}`,
     apply: (decisions: number) =>
@@ -526,6 +579,7 @@ export const en = {
       explorer: "Show in Explorer",
       enter: "Step in",
       play: "Play",
+      rename: "Rename",
     },
     themes: "Theme folders",
     themeNames: {

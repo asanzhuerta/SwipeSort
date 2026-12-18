@@ -21,6 +21,7 @@ use crate::deck::Card;
 use crate::error::AppError;
 use crate::filters::Filters;
 use crate::learning::Learning;
+use crate::naming::named_in;
 use crate::places::{Disks, Place, PlaceKind, is_disk_root, place, places_of};
 use crate::preview::{PreviewKind, kind_of_file, runs_something, text_excerpt};
 use crate::records::FailedRow;
@@ -62,8 +63,15 @@ pub enum Verdict {
     Move {
         /// A folder from the folder of destinations; `None` for the proposal.
         folder: Option<String>,
+        /// The name the user wrote for it there; `None` keeps its own.
+        name: Option<String>,
         /// The user accepted another name, if its own was taken.
         confirmed: bool,
+    },
+    /// It stays in its folder, with the name the user wrote.
+    Rename {
+        /// The new name.
+        name: String,
     },
     /// Next session.
     Later,
@@ -247,15 +255,7 @@ impl App {
     fn relearn(&mut self) -> Result<(), AppError> {
         let mut learning = Learning::default();
         for (decision, _) in self.store.latest_decisions()? {
-            if let Some(root) = self.disks.mounted.root_of(decision.source.volume) {
-                let path = decision.source.path.under(root);
-                learning.note(
-                    decision.source.volume,
-                    &path,
-                    decision.snapshot.kind,
-                    &decision.choice,
-                );
-            }
+            learning.note(&decision.source, decision.snapshot.kind, &decision.choice);
         }
         self.learning = learning;
         Ok(())
@@ -496,8 +496,7 @@ impl App {
             let decision = self
                 .store
                 .record_decision(&source, &item.snapshot(), &choice, now)?;
-            self.learning
-                .note(source.volume, &item.path, item.kind, &choice);
+            self.learning.note(&source, item.kind, &choice);
             if matches!(choice, Choice::Keep | Choice::Later) {
                 self.unapplied.push(decision);
             }
@@ -530,10 +529,64 @@ impl App {
                 }
                 each(Choice::SetAside)
             }
-            Verdict::Move { folder, confirmed } => {
-                self.moves_for(card, folder.as_deref(), *confirmed)
-            }
+            Verdict::Move {
+                folder,
+                name: Some(name),
+                ..
+            } => self.named_move(card, folder.as_deref(), name),
+            Verdict::Move {
+                folder,
+                name: None,
+                confirmed,
+            } => self.moves_for(card, folder.as_deref(), *confirmed),
+            Verdict::Rename { name } => self.named_move_to(card, None, name),
         }
+    }
+
+    /// One entry, to a folder with the name the user wrote.
+    fn named_move(
+        &self,
+        card: &Card,
+        folder: Option<&str>,
+        name: &str,
+    ) -> Result<Vec<(Item, Choice)>, AppError> {
+        let target = folder.map_or_else(
+            || self.proposed_folder(card),
+            |folder| self.destination_folder(folder),
+        )?;
+        self.named_move_to(card, Some(&target), name)
+    }
+
+    /// One entry with the name the user wrote, in `folder` or, without one, in
+    /// its own folder. A group has no single name, so it cannot get one.
+    fn named_move_to(
+        &self,
+        card: &Card,
+        folder: Option<&Location>,
+        name: &str,
+    ) -> Result<Vec<(Item, Choice)>, AppError> {
+        let [item] = card.items.as_slice() else {
+            return Err(AppError::InvalidName);
+        };
+        let (move_lock, _) = locks(card, None, None, &self.disks.mounted);
+        if let Some(lock) = move_lock {
+            return Err(AppError::Locked(lock));
+        }
+        let here = self
+            .disks
+            .mounted
+            .locate(&item.path)
+            .ok_or(AppError::UnknownCard)?;
+        if folder.is_some_and(|folder| folder.volume != here.volume) {
+            return Err(AppError::Locked(Lock::OtherDisk));
+        }
+        let root = self
+            .disks
+            .mounted
+            .root_of(here.volume)
+            .ok_or(AppError::UnknownCard)?;
+        let to = named_in(folder, &here, name, root)?;
+        Ok(vec![(item.clone(), Choice::Move { to })])
     }
 
     fn moves_for(
@@ -619,11 +672,8 @@ impl App {
         for (decision, choice) in &taken.decisions {
             if let Some(found) = self.store.decision(*decision)? {
                 self.store.withdraw_decision(*decision, now)?;
-                if let Some(root) = self.disks.mounted.root_of(found.source.volume) {
-                    let path = found.source.path.under(root);
-                    self.learning
-                        .forget(found.source.volume, &path, found.snapshot.kind, choice);
-                }
+                self.learning
+                    .forget(&found.source, found.snapshot.kind, choice);
             }
             self.unapplied.retain(|kept| kept != decision);
         }
