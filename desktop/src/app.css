@@ -1,0 +1,289 @@
+/* The look of the mock-up: warm dark background, cream text and mint. Each
+   decision has its colour and its icon, so colour is never the only clue. */
+:root {
+  color-scheme: dark;
+  --bg: #0c0b0a;
+  --s1: #15130f;
+  --s2: #1d1a16;
+  --s3: #29251f;
+  --ink: #f1e9dc;
+  --mut: #b3aa9c;
+  --line: rgb(241 233 220 / 0.13);
+  --line2: rgb(241 233 220 / 0.26);
+  --acc: #3ddbb0;
+  --keep: #3ddbb0;
+  --out: #ff8370;
+  --move: #8ab0ff;
+  --later: #f3c65b;
+  --danger: #ff8370;
+  --disp: "Archivo Variable", system-ui, sans-serif;
+  --text: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 16px/1.5 var(--text);
+  background: radial-gradient(
+      ellipse 60% 50% at 50% 40%,
+      rgb(61 219 176 / 0.07),
+      transparent 70%
+    )
+    var(--bg);
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+b,
+strong {
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--disp);
+  font-stretch: 112.5%;
+  font-weight: 650;
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons */
+.main {
+  border: 0;
+  border-radius: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  font-weight: 500;
+  background: var(--acc);
+  color: #07231b;
+}
+
+.main:hover:not(:disabled) {
+  background: #62e6c2;
+}
+
+.main.danger {
+  background: var(--danger);
+  color: #2a0b05;
+}
+
+.ghost {
+  border: 1px solid var(--line2);
+  background: none;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--s2);
+}
+
+.quiet {
+  border: 0;
+  background: none;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+kbd {
+  font: 12px/1 var(--mono);
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+
+/* Screens that are read rather than swiped */
+.sheet {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 30px 24px 56px;
+}
+
+.sheet > h1 {
+  margin: 0 0 8px;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.1;
+}
+
+.sheet > p.lead {
+  margin: 0 0 24px;
+  color: var(--mut);
+  max-width: 64ch;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--s1);
+  padding: 16px 18px;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--s1);
+}
+
+.rows > li {
+  display: grid;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 10px 16px;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.muted {
+  color: var(--mut);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.path {
+  font: 13px/1.4 var(--mono);
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--line2);
+  border-radius: 99px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.chip:hover {
+  background: var(--s2);
+}
+
+.chip:has(:checked) {
+  border-color: var(--acc);
+  background: rgb(61 219 176 / 0.14);
+  color: var(--acc);
+}
+
+.chip:has(:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+label.field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-weight: 500;
+}
+
+label.field small {
+  font-weight: 400;
+  color: var(--mut);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* RF-102: without the animations of Windows, cards change without moving. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

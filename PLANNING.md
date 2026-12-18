@@ -62,15 +62,17 @@ simulación sobre una carpeta real da un resumen que el usuario reconoce como co
 
 ## Fase 3. MVP
 
-- Pantalla de inicio con carpeta, filtros y meta (RF-10 a RF-15).
-- Baraja con teclado, botones y animación (RF-01 a RF-07).
-- Cartas de archivo, grupo, carpeta y proyecto (RF-16 a RF-19).
-- Vistas previas de imagen, texto, PDF, audio y vídeo; pistas básicas (RF-30, RF-31, RF-33).
-- Destinos por reglas, con la plantilla de temas (RF-40, RF-42, RF-43, RF-45).
-- Resumen del lote, revisión y «No se pudieron mover» (RF-04, RF-49, RF-71 a RF-75).
-- **Solo se mueve lo que no tiene ningún riesgo.** El resto se muestra bloqueado y con su motivo.
-- Español e inglés (RF-100) y ajustes (RF-110).
-- `.exe` portable publicado como versión 0.1.
+- [x] Casos de uso en `swipesort-app`, sin ventana, y la capa fina de Tauri en `desktop`.
+- [x] Pantalla de inicio con carpeta, filtros y meta (RF-10 a RF-15).
+- [x] Baraja con teclado, botones, arrastre y animación (RF-01 a RF-07).
+- [x] Cartas de archivo, grupo, carpeta y proyecto (RF-16 a RF-19).
+- [x] Vistas previas de imagen, texto, PDF, audio y vídeo; pistas básicas (RF-30, RF-31, RF-33).
+- [x] Destinos por reglas, con la plantilla de temas (RF-40, RF-42, RF-43, RF-45).
+- [x] Resumen del lote, revisión y «No se pudieron mover» (RF-04, RF-49, RF-71 a RF-75).
+- [x] **Solo se mueve lo que no tiene ningún riesgo.** El resto se muestra bloqueado y con su motivo.
+- [x] Español e inglés (RF-100) y ajustes (RF-110).
+- [x] Recorrido completo en carpetas inventadas: decidir, corregir el lote, aplicarlo y deshacerlo.
+- [ ] `.exe` portable publicado como versión 0.1.
 
 **Salida:** una sesión real en Descargas, aplicada y deshecha entera, en los dos PCs.
 

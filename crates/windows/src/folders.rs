@@ -1,8 +1,52 @@
 use std::path::PathBuf;
 
 use windows_sys::Win32::System::Com::CoTaskMemFree;
-use windows_sys::Win32::UI::Shell::{KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+use windows_sys::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
+    FOLDERID_Videos, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+};
 use windows_sys::core::GUID;
+
+/// The folders where people keep their own things.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UserFolder {
+    /// Descargas.
+    Downloads,
+    /// Escritorio.
+    Desktop,
+    /// Documentos.
+    Documents,
+    /// Imágenes.
+    Pictures,
+    /// Música.
+    Music,
+    /// Vídeos.
+    Videos,
+}
+
+impl UserFolder {
+    /// All of them, in the order they are offered.
+    pub const ALL: [Self; 6] = [
+        Self::Downloads,
+        Self::Desktop,
+        Self::Documents,
+        Self::Pictures,
+        Self::Music,
+        Self::Videos,
+    ];
+
+    /// Where it is on this PC, even if the user moved it. `None` if there is none.
+    pub fn path(self) -> Option<PathBuf> {
+        known_folder(match self {
+            Self::Downloads => &FOLDERID_Downloads,
+            Self::Desktop => &FOLDERID_Desktop,
+            Self::Documents => &FOLDERID_Documents,
+            Self::Pictures => &FOLDERID_Pictures,
+            Self::Music => &FOLDERID_Music,
+            Self::Videos => &FOLDERID_Videos,
+        })
+    }
+}
 
 /// Where Windows keeps one of its known folders, even if the user moved it.
 /// `None` if this PC does not have it.

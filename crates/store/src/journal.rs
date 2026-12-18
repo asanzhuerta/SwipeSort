@@ -297,7 +297,7 @@ fn read_batch(row: &Row<'_>) -> rusqlite::Result<Batch> {
     })
 }
 
-fn read_operation(row: &Row<'_>) -> rusqlite::Result<Operation> {
+pub(crate) fn read_operation(row: &Row<'_>) -> rusqlite::Result<Operation> {
     let failure: Option<Named<Blocked>> = row.get("failure")?;
     Ok(Operation {
         id: OperationId(row.get("id")?),

@@ -10,7 +10,14 @@ publish.workspace = true
 
 [dependencies]
 swipesort-domain = { path = "../domain" }
+windows-core = "0.62"
 windows-registry = "0.6"
+
+# The Recycle Bin needs a COM object of its own, which windows-sys cannot write.
+# The same version as Tauri, so that there is only one.
+[dependencies.windows]
+version = "0.62"
+features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"]
 
 [dependencies.windows-sys]
 version = "0.61"

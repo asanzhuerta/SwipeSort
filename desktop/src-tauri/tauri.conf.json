@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SwipeSort",
+  "version": "0.1.0",
+  "identifier": "io.github.asanzhuerta.swipesort",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "SwipeSort",
+        "width": 1200,
+        "minWidth": 900,
+        "height": 800,
+        "minHeight": 600,
+        "backgroundColor": "#0c0b0a",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://swipesort.localhost swipesort:; media-src http://swipesort.localhost swipesort:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
+      "freezePrototype": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "shortDescription": "SwipeSort: sort a folder one card at a time",
+    "longDescription": "SwipeSort shows the files and folders of a place one card at a time. You decide what stays, what goes to review and what moves; nothing is deleted without your say.",
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Spanish", "English"],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

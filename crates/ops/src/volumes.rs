@@ -32,7 +32,7 @@ impl MountedVolumes {
     }
 
     /// The root of every disk.
-    pub(crate) fn roots(&self) -> impl Iterator<Item = &Path> {
+    pub fn roots(&self) -> impl Iterator<Item = &Path> {
         self.0.iter().map(|(_, root)| root.as_path())
     }
 

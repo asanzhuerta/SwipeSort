@@ -45,11 +45,8 @@ pub struct Planner<'a> {
 impl<'a> Planner<'a> {
     /// A planner that respects those zones. What is already in review is also left
     /// alone: it is not something to sort.
-    pub fn new(mut zones: ProtectedZones, volumes: &'a MountedVolumes) -> Result<Self, ScanError> {
-        for zone in review::zones(volumes) {
-            zones.protect(zone);
-        }
-        let scanner = Scanner::new(zones)?;
+    pub fn new(zones: ProtectedZones, volumes: &'a MountedVolumes) -> Result<Self, ScanError> {
+        let scanner = Scanner::new(review::with_review(zones, volumes))?;
         Ok(Self { scanner, volumes })
     }
 

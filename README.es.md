@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Estado: diseño" src="https://img.shields.io/badge/estado-dise%C3%B1o-3ddbb0">
+  <img alt="Estado: en desarrollo" src="https://img.shields.io/badge/estado-en_desarrollo-3ddbb0">
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-1d1a16"></a>
   <a href="README.md"><img alt="Read it in English" src="https://img.shields.io/badge/read_it_in-English-1d1a16"></a>
 </p>
@@ -20,8 +20,9 @@
 </p>
 
 > [!NOTE]
-> SwipeSort está en fase de diseño. Todavía no hay nada que descargar, y las imágenes son de una
-> maqueta con archivos inventados.
+> SwipeSort está en construcción: la primera versión ya funciona y se está probando antes de
+> publicarla. Todavía no hay nada que descargar, y las imágenes son de una maqueta con archivos
+> inventados.
 
 ## Qué hará
 

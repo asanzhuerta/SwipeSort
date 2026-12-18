@@ -6,7 +6,9 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 use chrono::{DateTime, Local};
-use swipesort_domain::{NotRelative, Reach, RelativePath, Timestamp, Zone, ZoneReason};
+use swipesort_domain::{
+    NotRelative, ProtectedZones, Reach, RelativePath, Timestamp, Zone, ZoneReason,
+};
 
 use crate::volumes::MountedVolumes;
 
@@ -26,7 +28,7 @@ pub fn batch_label(at: Timestamp) -> String {
 }
 
 /// The review folders of all the disks, so that nobody sorts what is in them.
-pub(crate) fn zones(volumes: &MountedVolumes) -> impl Iterator<Item = Zone> {
+pub(crate) fn zones_of(volumes: &MountedVolumes) -> impl Iterator<Item = Zone> {
     volumes.roots().map(|root| {
         Zone::new(
             &root.join(FOLDER_NAME),
@@ -37,6 +39,15 @@ pub(crate) fn zones(volumes: &MountedVolumes) -> impl Iterator<Item = Zone> {
 }
 
 /// The folder of a batch inside the review folder.
+/// The same zones, and the review folder of every disk on top: what is in review
+/// is not something to sort.
+pub fn with_review(mut zones: ProtectedZones, volumes: &MountedVolumes) -> ProtectedZones {
+    for zone in zones_of(volumes) {
+        zones.protect(zone);
+    }
+    zones
+}
+
 pub(crate) fn batch_folder(label: &str) -> Result<RelativePath, NotRelative> {
     RelativePath::new(FOLDER_NAME)?.join(label)
 }
