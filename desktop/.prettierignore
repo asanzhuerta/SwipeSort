@@ -1,0 +1,6 @@
+.svelte-kit/
+build/
+node_modules/
+src-tauri/
+pnpm-lock.yaml
+src/lib/bindings/

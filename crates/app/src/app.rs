@@ -91,6 +91,17 @@ pub struct BatchState {
     pub size: u32,
 }
 
+/// What Z took back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Undone {
+    /// The card that comes back, to show it first.
+    pub card: Option<CardView>,
+    /// Where the session is now.
+    pub state: State,
+}
+
 /// What the start screen shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -597,9 +608,12 @@ impl App {
 
     /// Takes back the last decision of the session that has not been applied.
     /// The card comes back so that the window can show it first.
-    pub fn undo(&mut self) -> Result<(Option<CardView>, State), AppError> {
+    pub fn undo(&mut self) -> Result<Undone, AppError> {
         let Some(taken) = self.session()?.take_back() else {
-            return Ok((None, self.state()?));
+            return Ok(Undone {
+                card: None,
+                state: self.state()?,
+            });
         };
         let now = Timestamp::now();
         for (decision, choice) in &taken.decisions {
@@ -615,9 +629,12 @@ impl App {
         }
         let session = self.session()?;
         let card = session.deal(1).first().copied();
-        let view = card.map(|id| self.view(id)).transpose()?;
+        let card = card.map(|id| self.view(id)).transpose()?;
         self.save_session();
-        Ok((view, self.state()?))
+        Ok(Undone {
+            card,
+            state: self.state()?,
+        })
     }
 
     /// Goes into a folder, a project or a group of the table (RF-17).

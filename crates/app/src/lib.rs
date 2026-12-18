@@ -25,8 +25,8 @@ mod words;
 mod test_items;
 
 pub use app::{
-    App, BatchState, DestinationView, InterruptedBatch, Resume, SessionRequest, State, Verdict,
-    Welcome,
+    App, BatchState, DestinationView, InterruptedBatch, Resume, SessionRequest, State, Undone,
+    Verdict, Welcome,
 };
 pub use category::Category;
 pub use destinations::{Confidence, Reason, YearSource};
