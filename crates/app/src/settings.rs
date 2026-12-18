@@ -206,6 +206,11 @@ impl Themes {
         ]
     }
 
+    /// The folder of each theme, in the order of the keys of the picker.
+    pub(crate) fn folders(&self) -> [&String; 8] {
+        self.pairs().map(|(_, folder)| folder)
+    }
+
     fn slot(&mut self, name: &str) -> Option<&mut String> {
         Some(match name {
             "screenshots" => &mut self.screenshots,

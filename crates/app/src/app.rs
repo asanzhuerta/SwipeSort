@@ -15,7 +15,7 @@ use swipesort_store::Store;
 use ts_rs::TS;
 
 use crate::cards::{
-    Lens, Placement, describe, locks, place_in, places, search_folders, suggestion_for,
+    Lens, Placement, describe, fits, locks, place_in, places, search_folders, suggestion_for,
 };
 use crate::deck::Card;
 use crate::error::AppError;
@@ -727,27 +727,24 @@ impl App {
             key,
             exists: folder.is_dir(),
         };
+        let themes = self.settings.themes.folders();
         if words.trim().is_empty() {
-            let themes = &self.settings.themes;
-            let folders = [
-                &themes.screenshots,
-                &themes.photos,
-                &themes.documents,
-                &themes.recordings,
-                &themes.tabs,
-                &themes.music_projects,
-                &themes.projects,
-                &themes.portable,
-            ];
-            return Ok(folders
+            return Ok(themes
                 .iter()
                 .zip(1..)
                 .map(|(folder, key)| view(&root.join(folder), Some(key)))
                 .collect());
         }
-        Ok(search_folders(&root, words, 30)
+        // The folders of the themes count before they exist: the search on
+        // the disk would not find them.
+        let missing = themes
             .iter()
-            .map(|folder| view(folder, None))
+            .filter(|folder| fits(words, Path::new(folder.as_str())))
+            .map(|folder| root.join(folder))
+            .filter(|folder| !folder.is_dir());
+        Ok(missing
+            .chain(search_folders(&root, words, 30))
+            .map(|folder| view(&folder, None))
             .collect())
     }
 

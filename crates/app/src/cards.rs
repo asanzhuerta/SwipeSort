@@ -265,7 +265,7 @@ fn same_content(one: &Path, other: &Path) -> io::Result<bool> {
 /// The folders of the destinations, for the picker: the themes with their key,
 /// and the folders found under the folder of destinations.
 pub(crate) fn search_folders(root: &Path, words: &str, limit: usize) -> Vec<PathBuf> {
-    let words: Vec<String> = fold(words).split_whitespace().map(str::to_owned).collect();
+    let words = words_of(words);
     let mut found = Vec::new();
     let mut waiting = vec![(root.to_owned(), 0)];
     let mut seen = 0;
@@ -285,8 +285,10 @@ pub(crate) fn search_folders(root: &Path, words: &str, limit: usize) -> Vec<Path
                 continue;
             }
             let path = entry.path();
-            let inside = path.strip_prefix(root).map(fold).unwrap_or_default();
-            if words.iter().all(|word| inside.contains(word.as_str())) {
+            if path
+                .strip_prefix(root)
+                .is_ok_and(|inside| has_all(&words, inside))
+            {
                 found.push(path.clone());
             }
             if depth < 3 {
@@ -296,6 +298,20 @@ pub(crate) fn search_folders(root: &Path, words: &str, limit: usize) -> Vec<Path
     }
     found.sort();
     found
+}
+
+/// Whether a folder, from the folder of destinations, has every word written.
+pub(crate) fn fits(words: &str, folder: &Path) -> bool {
+    has_all(&words_of(words), folder)
+}
+
+fn words_of(text: &str) -> Vec<String> {
+    fold(text).split_whitespace().map(str::to_owned).collect()
+}
+
+fn has_all(words: &[String], folder: &Path) -> bool {
+    let folder = fold(folder);
+    words.iter().all(|word| folder.contains(word.as_str()))
 }
 
 /// Lower case and without accents, so that «musica» finds «Música».
@@ -397,5 +413,11 @@ mod tests {
         let found = search_folders(disk.root(), "MUSICA tabla", 10);
         assert_eq!(found, [disk.path("Música/Tablaturas")]);
         assert_eq!(search_folders(disk.root(), "", 10).len(), 4);
+    }
+
+    #[test]
+    fn a_folder_fits_when_it_has_every_word() {
+        assert!(fits("fotos VIDEOS", Path::new("Personal/Fotos y vídeos")));
+        assert!(!fits("fotos viajes", Path::new("Personal/Fotos y vídeos")));
     }
 }
