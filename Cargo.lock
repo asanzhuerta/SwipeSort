@@ -3244,7 +3244,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "kamadak-exif",
@@ -3264,7 +3264,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "swipesort-domain",
@@ -3276,7 +3276,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "swipesort-app",
@@ -3288,21 +3288,21 @@ dependencies = [
 
 [[package]]
 name = "swipesort-domain"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "swipesort-fixtures"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "swipesort-ops"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "proptest",
@@ -3316,7 +3316,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-scan"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rayon",
  "swipesort-domain",
@@ -3327,7 +3327,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rusqlite",
  "swipesort-domain",
@@ -3337,7 +3337,7 @@ dependencies = [
 
 [[package]]
 name = "swipesort-windows"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "swipesort-domain",
  "tempfile",
