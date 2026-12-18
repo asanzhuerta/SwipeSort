@@ -1,5 +1,6 @@
 // What is always visible on a card (section 4 of the specification): what it
-// is, its name, its size, its folder and when it last changed.
+// is, its name, its size, its folder, when it last changed and why it would
+// go where it is proposed.
 import type { CardView } from "./bindings/CardView";
 import { formatBytes, formatDate, formatMonth } from "./format";
 import type { Words } from "./i18n/en";
@@ -27,11 +28,27 @@ export function titleOf(card: CardView, t: Words): string {
   );
 }
 
-/** «4,1 MB · 12 de agosto de 2023 · en Fotos». */
-export function metaOf(card: CardView, t: Words): string {
+/**
+ * «4,09 MB · modificado el 12 de agosto de 2023 · en Descargas\Fotos». The
+ * folder is named from `place`, the folder of the session.
+ */
+export function metaOf(card: CardView, t: Words, place = ""): string {
   const parts = [formatBytes(card.bytes, t.locale)];
   if (card.kind !== "file") parts.push(t.card.files(card.files));
-  if (card.changed > 0) parts.push(formatDate(card.changed, t.locale));
-  parts.push(card.location ? t.card.in(card.location) : t.card.top);
+  if (card.changed > 0) {
+    const date = formatDate(card.changed, t.locale);
+    parts.push(
+      card.kind === "file" ? t.card.modified(date) : t.card.changed(date),
+    );
+  }
+  const where = [place, card.location].filter((part) => part !== "");
+  parts.push(where.length > 0 ? t.card.in(where.join("\\")) : t.card.top);
   return parts.join(" · ");
+}
+
+/** Why a folder is proposed, and how sure it is. */
+export function proposalOf(card: CardView, t: Words): string | null {
+  const proposal = card.suggestion;
+  if (!proposal) return null;
+  return `${t.reason(proposal.reason)} · ${t.confidence[proposal.confidence]}`;
 }

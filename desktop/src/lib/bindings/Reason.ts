@@ -10,7 +10,7 @@ export type Reason = { "kind": "habit",
  */
 times: number, 
 /**
- * Moves of this kind.
+ * Decisions about this kind, whatever they were.
  */
 of: number, } | { "kind": "screenshot" } | { "kind": "photo", 
 /**

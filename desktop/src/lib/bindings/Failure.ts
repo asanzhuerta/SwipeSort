@@ -10,7 +10,7 @@ export type Failure = {
 /**
  * `store`, `scan`, `io`, `noSession`, `unknownCard`, `unknownPlace`,
  * `protected`, `invalidDestination`, `needsConfirmation`, `locked`,
- * `setting` or `emptyBatch`.
+ * `setting`, `emptyBatch`, `invalidName`, `nameTaken` or `sameName`.
  */
 code: string, 
 /**

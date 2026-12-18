@@ -73,6 +73,8 @@ simulación sobre una carpeta real da un resumen que el usuario reconoce como co
 - [x] Español e inglés (RF-100) y ajustes (RF-110).
 - [x] Recorrido completo en carpetas inventadas: decidir, corregir el lote, aplicarlo y deshacerlo.
 - [x] `.exe` portable publicado como versión 0.1.
+- [x] Ajustes de la 0.1.1 tras la primera prueba: reproducir desde la carta, renombrar (RF-09)
+  y fechas, origen y propuestas más precisas en la carta.
 
 **Salida:** una sesión real en Descargas, aplicada y deshecha entera, en los dos PCs.
 

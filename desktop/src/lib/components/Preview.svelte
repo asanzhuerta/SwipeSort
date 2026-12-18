@@ -5,13 +5,21 @@
   import { api, cardUrl } from "../api";
   import type { CardView } from "../bindings/CardView";
   import type { FolderSummary } from "../bindings/FolderSummary";
-  import { formatBytes } from "../format";
+  import { formatBytes, formatClock } from "../format";
   import { i18n } from "../i18n/index.svelte";
   import { drawFirstPage } from "../pdf";
   import Icon from "./Icon.svelte";
 
-  let { card, playing = false }: { card: CardView; playing?: boolean } =
-    $props();
+  let {
+    card,
+    playing = false,
+    ontoggle,
+  }: {
+    card: CardView;
+    playing?: boolean;
+    /** Plays or pauses the card; only the card on top has it. */
+    ontoggle?: (() => void) | undefined;
+  } = $props();
 
   const t = $derived(i18n.t);
   const MOSAIC = 12;
@@ -29,6 +37,30 @@
   let text = $state<string | null>(null);
   let summary = $state<FolderSummary | null>(null);
   let broken = $state(false);
+  let played = $state(0);
+  let length = $state(0);
+  const sounding = $derived(
+    card.category === "audio" || card.category === "video",
+  );
+
+  /** The card is dragged from anywhere but its controls. */
+  function keep(event: PointerEvent) {
+    event.stopPropagation();
+  }
+
+  /** Jumps to where the bar was touched. */
+  function seek(event: PointerEvent) {
+    event.stopPropagation();
+    const track = event.currentTarget as HTMLElement;
+    const box = track.getBoundingClientRect();
+    if (!media || !Number.isFinite(length) || length <= 0 || box.width <= 0)
+      return;
+    const share = Math.min(
+      1,
+      Math.max(0, (event.clientX - box.left) / box.width),
+    );
+    media.currentTime = share * length;
+  }
 
   // Cards come out silent (section 2): the sound starts only when asked.
   $effect(() => {
@@ -92,6 +124,34 @@
   );
 </script>
 
+{#snippet clock()}
+  <div class="clock">
+    <span>{formatClock(played)} / {formatClock(length)}</span>
+    {#if ontoggle}
+      <div class="track" aria-hidden="true" onpointerdown={seek}>
+        <i style:width="{length > 0 ? (played / length) * 100 : 0}%"></i>
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet toggle(size: number)}
+  {#if ontoggle}
+    <button
+      type="button"
+      class="toggle"
+      aria-label={t.deck.play}
+      aria-pressed={playing}
+      onpointerdown={keep}
+      onclick={ontoggle}
+    >
+      <Icon name={playing ? "pause" : "play"} {size} />
+    </button>
+  {:else}
+    <Icon name="play" {size} />
+  {/if}
+{/snippet}
+
 {#if broken || card.preview === "none"}
   <div class="plain">
     <Icon
@@ -103,6 +163,9 @@
       size={64}
     />
     {#if card.extension}<span class="ext">.{card.extension}</span>{/if}
+    {#if sounding && card.kind === "file"}
+      <p class="why">{t.deck.cannotPlay(t.deck.open)}</p>
+    {/if}
   </div>
 {:else if card.preview === "image"}
   <img
@@ -116,20 +179,31 @@
   <video
     class="whole"
     bind:this={media}
+    bind:currentTime={played}
+    bind:duration={length}
     src={cardUrl(card.id)}
     muted
     playsinline
     preload="metadata"
     onerror={() => (broken = true)}
   ></video>
+  {#if ontoggle}
+    <div class="controls">
+      {@render toggle(22)}
+      {@render clock()}
+    </div>
+  {/if}
 {:else if card.preview === "audio"}
   <div class="plain">
-    <Icon name={playing ? "pause" : "play"} size={56} />
+    {@render toggle(56)}
     <span class="ext">.{card.extension}</span>
+    {@render clock()}
     <audio
       bind:this={media}
+      bind:currentTime={played}
+      bind:duration={length}
       src={cardUrl(card.id)}
-      preload="none"
+      preload="metadata"
       onerror={() => (broken = true)}
     ></audio>
   </div>
@@ -226,6 +300,84 @@
   .ext {
     font: 600 28px/1 var(--disp);
     color: var(--ink);
+  }
+
+  .why {
+    max-width: 30ch;
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .toggle {
+    display: grid;
+    place-items: center;
+    padding: 10px;
+    border: 1px solid var(--line2);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.04);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .toggle:hover,
+  .toggle[aria-pressed="true"] {
+    border-color: var(--keep);
+    color: var(--keep);
+  }
+
+  .clock {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    font: 13px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tall enough to be touched; the line in it is thin. */
+  .track {
+    width: min(260px, 60vw);
+    padding: 7px 0;
+    cursor: pointer;
+    background: linear-gradient(var(--line2), var(--line2)) center / 100% 4px
+      no-repeat;
+  }
+
+  .track i {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--keep);
+  }
+
+  .controls {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 999px;
+    background: rgb(12 11 10 / 0.82);
+    color: var(--mut);
+  }
+
+  .controls .toggle {
+    padding: 6px;
+  }
+
+  .controls .clock {
+    flex: 1;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+
+  .controls .track {
+    width: 100%;
   }
 
   pre {

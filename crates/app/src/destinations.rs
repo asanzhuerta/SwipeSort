@@ -12,7 +12,7 @@ use swipesort_domain::{Item, ItemKind, Location, ProjectKind, RelativePath, Time
 use ts_rs::TS;
 
 use crate::category::{Category, extension_of};
-use crate::learning::Learning;
+use crate::learning::{Habit, Learning};
 use crate::settings::Themes;
 
 /// Why a place is proposed.
@@ -20,11 +20,12 @@ use crate::settings::Themes;
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Reason {
-    /// The user took this kind of thing there `times` of the last `of` moves.
+    /// The user took this kind of thing there `times` of the `of` times they
+    /// decided about it.
     Habit {
         /// Times there.
         times: u32,
-        /// Moves of this kind.
+        /// Decisions about this kind, whatever they were.
         of: u32,
     },
     /// It is a screenshot.
@@ -96,6 +97,7 @@ pub(crate) struct Places<'a> {
 /// Where an entry could go, if anywhere.
 pub(crate) fn suggest(item: &Item, at: &Location, places: &Places<'_>) -> Option<Suggestion> {
     if let Some(habit) = places.learning.habit(at.volume, &item.path, item.kind) {
+        let confidence = habit_confidence(&habit);
         return Some(Suggestion {
             volume: at.volume,
             folder: habit.folder,
@@ -103,11 +105,7 @@ pub(crate) fn suggest(item: &Item, at: &Location, places: &Places<'_>) -> Option
                 times: habit.times,
                 of: habit.of,
             },
-            confidence: if habit.times >= 5 {
-                Confidence::High
-            } else {
-                Confidence::Medium
-            },
+            confidence,
         });
     }
     let (theme, extra, reason, confidence) = by_rule(item, places.themes)?;
@@ -125,6 +123,18 @@ pub(crate) fn suggest(item: &Item, at: &Location, places: &Places<'_>) -> Option
         reason,
         confidence,
     })
+}
+
+/// A habit is sure when most of these things went there, and only a guess
+/// when most of them stayed.
+fn habit_confidence(habit: &Habit) -> Confidence {
+    if habit.times >= 5 && habit.times * 2 >= habit.of {
+        Confidence::High
+    } else if habit.times * 4 >= habit.of {
+        Confidence::Medium
+    } else {
+        Confidence::Low
+    }
 }
 
 type Rule<'a> = (&'a str, Option<String>, Reason, Confidence);
@@ -408,17 +418,31 @@ mod tests {
             to: RelativePath::new(path).unwrap(),
         };
         for name in ["a.gp5", "b.gp5"] {
-            learning.note(
-                VolumeId(1),
-                Path::new(name),
-                ItemKind::File,
-                &to(&format!(r"Guitarra\{name}")),
-            );
+            let source = Location {
+                volume: VolumeId(1),
+                path: RelativePath::new(format!(r"Descargas\{name}")).unwrap(),
+            };
+            learning.note(&source, ItemKind::File, &to(&format!(r"Guitarra\{name}")));
         }
         let item = file("c.gp5", 1, 0);
         let found = suggest(&item, &root, &places(&root, &themes, &learning)).unwrap();
         assert_eq!(found.folder, RelativePath::new("Guitarra").unwrap());
         assert_eq!(found.reason, Reason::Habit { times: 2, of: 2 });
+        assert_eq!(found.confidence, Confidence::Medium);
+
+        // Most of them stayed where they were: the habit is only a guess.
+        for name in [
+            "d.gp5", "e.gp5", "f.gp5", "g.gp5", "h.gp5", "i.gp5", "j.gp5",
+        ] {
+            let source = Location {
+                volume: VolumeId(1),
+                path: RelativePath::new(format!(r"Descargas\{name}")).unwrap(),
+            };
+            learning.note(&source, ItemKind::File, &swipesort_domain::Choice::Keep);
+        }
+        let found = suggest(&item, &root, &places(&root, &themes, &learning)).unwrap();
+        assert_eq!(found.reason, Reason::Habit { times: 2, of: 9 });
+        assert_eq!(found.confidence, Confidence::Low);
     }
 
     #[test]

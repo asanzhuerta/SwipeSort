@@ -35,6 +35,9 @@
     <dt>{t.info.size}</dt>
     <dd>
       {formatBytes(card.bytes, t.locale)}
+      {#if card.bytes >= 1024}<span class="muted">
+          ({t.info.bytes(card.bytes)})
+        </span>{/if}
       {#if card.kind !== "file"}· {t.info.holds(card.files, card.folders)}{/if}
     </dd>
     <dt>{t.info.created}</dt>

@@ -13,6 +13,14 @@ confirmed: boolean, } | { "kind": "move",
  */
 folder: string | null, 
 /**
+ * The name the user wrote for it there; `None` keeps its own.
+ */
+name: string | null, 
+/**
  * The user accepted another name, if its own was taken.
  */
-confirmed: boolean, } | { "kind": "later" };
+confirmed: boolean, } | { "kind": "rename", 
+/**
+ * The new name.
+ */
+name: string, } | { "kind": "later" };

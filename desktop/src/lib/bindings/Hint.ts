@@ -8,23 +8,31 @@ export type Hint = { "kind": "downloaded",
 /**
  * The site, without the rest of the address.
  */
-from: string | null, } | { "kind": "extractedNextTo", 
+from: string | null, 
+/**
+ * When it arrived, in milliseconds since 1970.
+ */
+at: number, } | { "kind": "arrived", 
+/**
+ * When, in milliseconds since 1970.
+ */
+at: number, } | { "kind": "extractedNextTo", 
 /**
  * The name of that folder.
  */
 folder: string, } | { "kind": "oldInstaller", 
 /**
- * Days since it changed.
+ * Its last change, in milliseconds since 1970.
  */
-days: number, } | { "kind": "untouched", 
+since: number, } | { "kind": "untouched", 
 /**
- * Days since the last change.
+ * Its last change, in milliseconds since 1970.
  */
-days: number, } | { "kind": "recent", 
+since: number, } | { "kind": "recent", 
 /**
- * Days since the last change.
+ * Its last change, in milliseconds since 1970.
  */
-days: number, } | { "kind": "inUse" } | { "kind": "neighbours", 
+since: number, } | { "kind": "inUse" } | { "kind": "neighbours", 
 /**
  * How many, besides this one.
  */

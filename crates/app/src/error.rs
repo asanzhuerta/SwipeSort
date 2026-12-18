@@ -48,6 +48,15 @@ pub enum AppError {
     /// Nothing waits in the batch.
     #[error("the batch is empty")]
     EmptyBatch,
+    /// The name written is not one Windows accepts, or the card has no single name.
+    #[error("that name is not valid")]
+    InvalidName,
+    /// Something already has that name there.
+    #[error("that name is taken")]
+    NameTaken,
+    /// The name written is the one it has, perhaps with other capitals.
+    #[error("that is its own name")]
+    SameName,
 }
 
 /// The error as the window receives it: a code it explains in the user's
@@ -58,7 +67,7 @@ pub enum AppError {
 pub struct Failure {
     /// `store`, `scan`, `io`, `noSession`, `unknownCard`, `unknownPlace`,
     /// `protected`, `invalidDestination`, `needsConfirmation`, `locked`,
-    /// `setting` or `emptyBatch`.
+    /// `setting`, `emptyBatch`, `invalidName`, `nameTaken` or `sameName`.
     pub code: String,
     /// What happened, in English, for whoever reads the log.
     pub detail: String,
@@ -85,6 +94,9 @@ impl From<&AppError> for Failure {
             AppError::Locked(_) => "locked",
             AppError::Setting(_) => "setting",
             AppError::EmptyBatch => "emptyBatch",
+            AppError::InvalidName => "invalidName",
+            AppError::NameTaken => "nameTaken",
+            AppError::SameName => "sameName",
         };
         Self {
             code: code.to_owned(),

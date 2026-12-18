@@ -16,6 +16,7 @@ export const ACTIONS: readonly Action[] = [
   "explorer",
   "enter",
   "play",
+  "rename",
 ];
 
 /** Letters are the same with or without Shift; other keys keep their name. */
